@@ -556,12 +556,30 @@ async function searchAnswer(h,sys,signal,onStage){
  }
  throw new Error("ما لگيت أخبار عن هالموضوع، والخادم المجاني ما رد. جرب تكتب السؤال بكلمات أوضح.");
 }
+let serverOff=false;
+async function serverChat(h,sys,web,signal){
+ if(serverOff)return null;
+ try{
+  const r=await fetch("/.netlify/functions/chat",{method:"POST",signal,headers:{"Content-Type":"application/json"},body:JSON.stringify({system:sys,messages:h,web})});
+  if(r.status===404||r.status===503){serverOff=true;return null}
+  if(!r.ok)return null;
+  const j=await r.json();if(!j.text)return null;
+  return {text:j.text,src:(j.sources||[]).filter(x=>String(x.u).startsWith("https://"))};
+ }catch(e){if(e.name==="AbortError")throw e;if(location.protocol==="file:")serverOff=true;return null}
+}
 async function answer(ms,onText,signal,web,onStage){
  const sys=SYS+"\nتاريخ اليوم: "+today()+". إذا سألوك عن شي يصير هسه وما عندك معلومات حديثة گول بصراحة إنو معلوماتك ممكن تكون قديمة.\n"+model.extra;
  const h=ms.filter(m=>!m.img).slice(-12).map((m,i,a)=>({role:m.role,content:i===a.length-1&&m.role==="user"?m.content+TAIL:m.content}));
  if(sample){
   const r=await sample([{role:"user",content:sys+(web?"\n\nملاحظة: هسه انت بوضع المعاينة وما تگدر تدور بالنت. إذا السؤال عن أخبار أو أسعار أو شي يصير هسه، گول بصراحة بالعراقي إنو البحث بالنت يشتغل بعد ما ينرفع الموقع، ولا تعطي أخبار قديمة كأنها جديدة.":"")+"\n\n---\nالسالفة لحد هسه:\n"+h.map(m=>(m.role==="user"?"المستخدم: ":"نهرين: ")+m.content).join("\n\n")+"\n\nاكتب رد نهرين الجاي بس (باللهجة العراقية):"}],{onText:({text})=>onText(text),signal,cache:false,modelTier:model.tier});
   return {text:r.text,src:[]};
+ }
+ if(!serverOff){
+  let sys2=sys,g={src:[]};
+  if(web){onStage("دا يدور بالنت…");try{g=await gather(h.at(-1).content.replace(TAIL,""),signal)}catch(e){if(e.name==="AbortError")throw e}
+   sys2+=`\n\nابحث بالنت وجيب أحدث المعلومات، واذكر تاريخ الخبر.`+(g.ctx?`\nهاي عناوين أخبار حديثة جبتها هسه، استفاد منها:\n${g.ctx}`:"")}
+  const r=await serverChat(h,sys2,web,signal);
+  if(r){const seen=new Set(),src=[...r.src,...g.src].filter(x=>!seen.has(x.u)&&seen.add(x.u)).slice(0,7);return {text:r.text,src}}
  }
  if(web)return searchAnswer(h,sys,signal,onStage);
  return {text:await freeEngine(h,sys,signal,model.pm),src:[]};
@@ -590,7 +608,9 @@ async function draw(c,v){
  tx.innerHTML='<span class="think"><i></i>دا يرسم…</span>';down();
  if(sample){tx.textContent="الرسم يشتغل من ترفع الموقع على Netlify، هنا بالمعاينة الصور الخارجية ممنوعة.";return}
  setBusy(true);let p=v;
- try{p=await freeEngine([{role:"user",content:v}],"Translate the user's image description (Iraqi Arabic) into one short vivid English prompt for an image generator. Reply with the prompt only.",undefined,"openai")}catch{}
+ {const tsys="Translate the user's image description (Iraqi Arabic) into one short vivid English prompt for an image generator. Reply with the prompt only.";
+ const sr=await serverChat([{role:"user",content:v}],tsys,false).catch(()=>null);
+ if(sr)p=sr.text;else try{p=await freeEngine([{role:"user",content:v}],tsys,undefined,"openai-fast")}catch{}}
  const url=`https://image.pollinations.ai/prompt/${encodeURIComponent(p.slice(0,400))}?width=1024&height=1024&nologo=true&seed=${Math.floor(Math.random()*1e6)}`;
  const img=new Image();img.src=url;
  img.onload=()=>{c.msgs.push({role:"assistant",content:v,img:url,model:"رسم"});save();setBusy(false);renderAll()};
