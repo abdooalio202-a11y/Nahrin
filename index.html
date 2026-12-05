@@ -494,28 +494,34 @@ document.addEventListener("click",e=>{if(!menu.hidden&&!e.target.closest(".mp"))
 async function freeEngine(history,sys,signal,pm){
  const key=keyI.value.trim()||SITE_KEY;
  const urls=key?[["https://gen.pollinations.ai/v1/chat/completions",{Authorization:"Bearer "+key}],["https://text.pollinations.ai/openai",{}]]:[["https://text.pollinations.ai/openai",{}]];
- const models=[...new Set([pm,"openai-fast","openai"])];let last;
- for(const [url,h] of urls)for(const mm of models){
-  try{
-   const r=await fetch(url,{method:"POST",signal,headers:{"Content-Type":"application/json",...h},body:JSON.stringify({model:mm,messages:[{role:"system",content:sys},...history],private:true})});
-   if(r.status===429){last="الخادم المجاني زحمة هسه، انطيني كم ثانية وعيدها.";continue}
-   if(!r.ok){last="صار خلل ("+r.status+")، جرب مرة لخ.";continue}
-   const j=await r.json(),t=j?.choices?.[0]?.message?.content;if(t)return t;
-  }catch(e){if(e.name==="AbortError")throw e;last="ما گدرت أوصل للخادم، شوف النت مالتك."}
+ let busyHit=false,netErr=false;
+ for(const [url,h] of urls){
+  const anon=!h.Authorization;
+  const models=[...new Set(anon?["openai-fast",pm,"openai"]:[pm,"openai-fast"])];
+  for(const mm of models){
+   for(let attempt=0;attempt<3;attempt++){
+    try{
+     const r=await fetch(url,{method:"POST",signal,headers:{"Content-Type":"application/json",...h},body:JSON.stringify({model:mm,messages:[{role:"system",content:sys},...history],private:true})});
+     if(r.status===429){busyHit=true;await new Promise(z=>setTimeout(z,4000+attempt*3000));continue}
+     if(!r.ok)break;
+     const j=await r.json(),t=j?.choices?.[0]?.message?.content;if(t)return t;break;
+    }catch(e){if(e.name==="AbortError")throw e;netErr=true;break}
+   }
+  }
  }
- throw new Error(last||"ما وصلني جواب، عيدها.");
+ throw new Error(busyHit?"الخادم المجاني زحمة هسه، انطيني نص دقيقة وعيدها.":netErr?"ما گدرت أوصل للخادم، شوف النت مالتك.":"صار خلل بالخادم المجاني، جرب بعد شوية.");
 }
 const strip=h=>{const d=document.createElement("div");d.innerHTML=h;return d.textContent};
-function keywords(t){const stop=new Set("شنو شو ليش شلون وين منو شگد شكد اريد أريد تريد اكو ماكو هسه اليوم آخر اخر احدث أحدث اخبار أخبار خبر عن على من في الى إلى هل ما هو هي هاي هذا هذي گلي قلي احچيلي اشرحلي ابحث دورلي شكو ماكو بس".split(" "));return t.replace(/[؟?!.,،:]/g," ").split(/\s+/).filter(w=>w.length>2&&!stop.has(w)).slice(0,5).join(" ")}
+const norm=w=>w.replace(/چ/g,"ج").replace(/گ/g,"ك").replace(/[أإآ]/g,"ا").replace(/ة$/,"ه").replace(/ى$/,"ي");
+const STOP=new Set("شنو شو ليش شلون وين منو شكد شقد اريد تريد اكو ماكو هسه اليوم امس البارحه اخر احدث جديد جديده اخبار الاخبار خبر عن على علي من في الى هل ما هو هي هاي هذا هذي قلي كلي كلولي احجيلي احكيلي حجيلي اشرحلي ابحث دورلي دور شكو بس يا لو هم شي شيء صار يصير الي اللي عدنا عندنا بالعراق العراق اعطيني انطيني جيبلي جيب ممكن رجاء لطفا اليوميه ها".split(" ").map(norm));
+function keywords(t){return t.replace(/[؟?!.,،:()"]/g," ").split(/\s+/).filter(w=>w.length>1&&!STOP.has(norm(w))).slice(0,5).join(" ")}
 async function gather(qs,signal){
- const kw=keywords(qs)||qs,src=[],ctx=[];
- const jobs=[
-  fetch(`/.netlify/functions/news?q=${encodeURIComponent(kw)}`,{signal}).then(r=>{if(!r.ok)throw 0;return r.json()}).then(j=>(j.items||[]).slice(0,6).forEach(a=>{ctx.push(`- خبر (${a.date} · ${a.source}): ${a.title}`);if(String(a.url).startsWith("https://"))src.push({t:a.title,u:a.url})})).catch(()=>
-  fetch(`https://api.gdeltproject.org/api/v2/doc/doc?query=${encodeURIComponent(kw)}%20sourcelang:arabic&mode=artlist&maxrecords=8&format=json&sort=datedesc&timespan=14d`,{signal}).then(r=>r.json()).then(j=>(j.articles||[]).slice(0,6).forEach(a=>{ctx.push(`- خبر (${(a.seendate||"").slice(0,8)} · ${a.domain}): ${a.title}`);if(String(a.url).startsWith("https://"))src.push({t:a.title,u:a.url})}))),
-  fetch(`https://ar.wikipedia.org/w/api.php?action=query&list=search&srsearch=${encodeURIComponent(kw)}&format=json&origin=*&srlimit=3&utf8=1`,{signal}).then(r=>r.json()).then(j=>(j.query?.search||[]).forEach(w=>{ctx.push(`- ويكيبيديا «${w.title}»: ${strip(w.snippet)}`);src.push({t:"ويكيبيديا: "+w.title,u:"https://ar.wikipedia.org/wiki/"+encodeURIComponent(w.title.replace(/ /g,"_"))})}))
- ];
- await Promise.allSettled(jobs);
- return {ctx:ctx.join("\n"),src:src.slice(0,6)};
+ const kw=keywords(qs),src=[],ctx=[];
+ const addNews=items=>items.slice(0,7).forEach(a=>{ctx.push(`- خبر (${a.date} · ${a.source}): ${a.title}`);if(String(a.url).startsWith("https://"))src.push({t:a.title,u:a.url})});
+ try{const r=await fetch(`/.netlify/functions/news${kw?"?q="+encodeURIComponent(kw):""}`,{signal});if(r.ok)addNews((await r.json()).items||[])}catch(e){if(e.name==="AbortError")throw e}
+ if(!ctx.length&&kw){try{const j=await (await fetch(`https://api.gdeltproject.org/api/v2/doc/doc?query=${encodeURIComponent(kw)}%20sourcelang:arabic&mode=artlist&maxrecords=8&format=json&sort=datedesc&timespan=14d`,{signal})).json();addNews((j.articles||[]).map(a=>({title:a.title,url:a.url,date:(a.seendate||"").slice(0,8),source:a.domain})))}catch(e){if(e.name==="AbortError")throw e}}
+ if(ctx.length<3&&kw){try{const j=await (await fetch(`https://ar.wikipedia.org/w/api.php?action=query&list=search&srsearch=${encodeURIComponent(kw)}&format=json&origin=*&srlimit=2&utf8=1`,{signal})).json();(j.query?.search||[]).forEach(w=>{ctx.push(`- ويكيبيديا «${w.title}»: ${strip(w.snippet)}`);src.push({t:"ويكيبيديا: "+w.title,u:"https://ar.wikipedia.org/wiki/"+encodeURIComponent(w.title.replace(/ /g,"_"))})})}catch(e){if(e.name==="AbortError")throw e}}
+ return {ctx:ctx.join("\n"),src:src.slice(0,7)};
 }
 async function searchAnswer(h,sys,signal,onStage){
  const key=keyI.value.trim()||SITE_KEY;
@@ -560,7 +566,7 @@ async function run(c){
   const r=await answer(c.msgs,t=>{tx.innerHTML=md(t);tx.lastElementChild?.classList.add("cur");down()},ctrl.signal,web,st=>{tx.innerHTML=`<span class="think"><i></i>${st}</span>`});
   c.msgs.push({role:"assistant",content:r.text,model:web?model.name+" · بحث بالنت":model.name,src:r.src});c.ts=Date.now();save();
  }catch(e){
-  if(e.name!=="AbortError"&&e.code!=="aborted"){tx.classList.add("err");tx.textContent=e.code==="rate_limited"?"هواية طلبات ورا بعض، استريح دقيقة وارجع.":e.code==="not_granted"?"لازم توافق حتى أگدر أجاوبك بالمعاينة.":(e.message||"صار خلل، جرب مرة لخ.");ctrl=null;setBusy(false);return}
+  if(e.name!=="AbortError"&&e.code!=="aborted"){const lu=c.msgs.at(-1);if(lu?.role==="user"){c.msgs.pop();if(!c.msgs.length)convs=convs.filter(x=>x!==c);save();renderSide();if(!q.value){q.value=lu.content;fit()}}tx.classList.add("err");tx.textContent=e.code==="rate_limited"?"هواية طلبات ورا بعض، استريح دقيقة وارجع.":e.code==="not_granted"?"لازم توافق حتى أگدر أجاوبك بالمعاينة.":(e.message||"صار خلل، جرب مرة لخ.");ctrl=null;setBusy(false);return}
  }
  ctrl=null;setBusy(false);if(cur===c.id)renderAll();else renderSide();
 }
