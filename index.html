@@ -491,25 +491,29 @@ menu.onclick=e=>{const b=e.target.closest("[data-m]");if(!b)return;model=MODELS.
 document.addEventListener("click",e=>{if(!menu.hidden&&!e.target.closest(".mp")){menu.hidden=true;mpb.setAttribute("aria-expanded",false)}});
 
 /* ---------- المحرك المجاني: Pollinations.ai ---------- */
+let lastAnon=0,stageCb=null;
+const sleep=(ms,signal)=>new Promise((ok,no)=>{const t=setTimeout(ok,ms);signal?.addEventListener("abort",()=>{clearTimeout(t);no(new DOMException("aborted","AbortError"))},{once:true})});
 async function freeEngine(history,sys,signal,pm){
  const key=keyI.value.trim()||SITE_KEY;
  const urls=key?[["https://gen.pollinations.ai/v1/chat/completions",{Authorization:"Bearer "+key}],["https://text.pollinations.ai/openai",{}]]:[["https://text.pollinations.ai/openai",{}]];
- let busyHit=false,netErr=false;
+ let lastCode=0,netErr=false;
  for(const [url,h] of urls){
   const anon=!h.Authorization;
-  const models=[...new Set(anon?["openai-fast",pm,"openai"]:[pm,"openai-fast"])];
+  const models=[...new Set(anon?["openai-fast"]:[pm,"openai-fast"])];
   for(const mm of models){
-   for(let attempt=0;attempt<3;attempt++){
+   for(let attempt=0;attempt<(anon?4:2);attempt++){
+    if(anon){const gap=Date.now()-lastAnon,need=attempt===0?8000:3000+attempt*3000;if(gap<need){stageCb?.("الخادم المجاني يحتاج ثواني بين كل رسالة، لحظة وأجاوبك…");await sleep(need-gap,signal)}lastAnon=Date.now()}
     try{
-     const r=await fetch(url,{method:"POST",signal,headers:{"Content-Type":"application/json",...h},body:JSON.stringify({model:mm,messages:[{role:"system",content:sys},...history],private:true})});
-     if(r.status===429){busyHit=true;await new Promise(z=>setTimeout(z,4000+attempt*3000));continue}
-     if(!r.ok)break;
-     const j=await r.json(),t=j?.choices?.[0]?.message?.content;if(t)return t;break;
-    }catch(e){if(e.name==="AbortError")throw e;netErr=true;break}
+     const r=await fetch(url,{method:"POST",signal,headers:{"Content-Type":"application/json",...h},body:JSON.stringify({model:mm,messages:[{role:"system",content:sys},...history],private:true,referrer:location.hostname})});
+     if(r.ok){const j=await r.json(),t=j?.choices?.[0]?.message?.content;if(t)return t}
+     lastCode=r.status;
+     if(!anon&&r.status!==429)break;
+     stageCb?.("الخادم زحمة، دا أحاول مرة ثانية…");
+    }catch(e){if(e.name==="AbortError")throw e;netErr=true;stageCb?.("الاتصال ضعيف، دا أحاول مرة ثانية…")}
    }
   }
  }
- throw new Error(busyHit?"الخادم المجاني زحمة هسه، انطيني نص دقيقة وعيدها.":netErr?"ما گدرت أوصل للخادم، شوف النت مالتك.":"صار خلل بالخادم المجاني، جرب بعد شوية.");
+ throw new Error(netErr&&!lastCode?"ما گدرت أوصل للخادم، شوف النت مالتك.":`الخادم المجاني ما رد هسه (${lastCode||"؟"}). انطيني دقيقة وعيدها، أو حط مفتاح مجاني بالإعدادات حتى يصير أسرع.`);
 }
 const strip=h=>{const d=document.createElement("div");d.innerHTML=h;return d.textContent};
 const norm=w=>w.replace(/چ/g,"ج").replace(/گ/g,"ك").replace(/[أإآ]/g,"ا").replace(/ة$/,"ه").replace(/ى$/,"ي");
@@ -573,6 +577,7 @@ async function run(c){
  try{
   const web=webMode||NEWSY.test(c.msgs.at(-1)?.content||"");
   if(web)d.querySelector(".who").textContent=model.name+" · بحث بالنت";
+  stageCb=st=>{if(!tx.querySelector(".cur"))tx.innerHTML=`<span class="think"><i></i>${st}</span>`};
   const r=await answer(c.msgs,t=>{tx.innerHTML=md(t);tx.lastElementChild?.classList.add("cur");down()},ctrl.signal,web,st=>{tx.innerHTML=`<span class="think"><i></i>${st}</span>`});
   c.msgs.push({role:"assistant",content:r.text,model:web?model.name+" · بحث بالنت":model.name,src:r.src});c.ts=Date.now();save();
  }catch(e){
