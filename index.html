@@ -516,12 +516,13 @@ const norm=w=>w.replace(/چ/g,"ج").replace(/گ/g,"ك").replace(/[أإآ]/g,"ا"
 const STOP=new Set("شنو شو ليش شلون وين منو شكد شقد اريد تريد اكو ماكو هسه اليوم امس البارحه اخر احدث جديد جديده اخبار الاخبار خبر عن على علي من في الى هل ما هو هي هاي هذا هذي قلي كلي كلولي احجيلي احكيلي حجيلي اشرحلي ابحث دورلي دور شكو بس يا لو هم شي شيء صار يصير الي اللي عدنا عندنا بالعراق العراق اعطيني انطيني جيبلي جيب ممكن رجاء لطفا اليوميه ها".split(" ").map(norm));
 function keywords(t){return t.replace(/[؟?!.,،:()"]/g," ").split(/\s+/).filter(w=>w.length>1&&!STOP.has(norm(w))).slice(0,5).join(" ")}
 async function gather(qs,signal){
- const kw=keywords(qs),src=[],ctx=[];
- const addNews=items=>items.slice(0,7).forEach(a=>{ctx.push(`- خبر (${a.date} · ${a.source}): ${a.title}`);if(String(a.url).startsWith("https://"))src.push({t:a.title,u:a.url})});
+ const kw=keywords(qs),src=[],ctx=[],items=[];
+ const fd=d=>{const t=new Date(d);return isNaN(t)?String(d||"").slice(0,16):t.toLocaleDateString("ar-IQ",{day:"numeric",month:"long"})};
+ const addNews=list=>list.slice(0,7).forEach(a=>{a={...a,date:fd(a.date)};items.push(a);ctx.push(`- خبر (${a.date} · ${a.source}): ${a.title}`);if(String(a.url).startsWith("https://"))src.push({t:a.title,u:a.url})});
  try{const r=await fetch(`/.netlify/functions/news${kw?"?q="+encodeURIComponent(kw):""}`,{signal});if(r.ok)addNews((await r.json()).items||[])}catch(e){if(e.name==="AbortError")throw e}
  if(!ctx.length&&kw){try{const j=await (await fetch(`https://api.gdeltproject.org/api/v2/doc/doc?query=${encodeURIComponent(kw)}%20sourcelang:arabic&mode=artlist&maxrecords=8&format=json&sort=datedesc&timespan=14d`,{signal})).json();addNews((j.articles||[]).map(a=>({title:a.title,url:a.url,date:(a.seendate||"").slice(0,8),source:a.domain})))}catch(e){if(e.name==="AbortError")throw e}}
  if(ctx.length<3&&kw){try{const j=await (await fetch(`https://ar.wikipedia.org/w/api.php?action=query&list=search&srsearch=${encodeURIComponent(kw)}&format=json&origin=*&srlimit=2&utf8=1`,{signal})).json();(j.query?.search||[]).forEach(w=>{ctx.push(`- ويكيبيديا «${w.title}»: ${strip(w.snippet)}`);src.push({t:"ويكيبيديا: "+w.title,u:"https://ar.wikipedia.org/wiki/"+encodeURIComponent(w.title.replace(/ /g,"_"))})})}catch(e){if(e.name==="AbortError")throw e}}
- return {ctx:ctx.join("\n"),src:src.slice(0,7)};
+ return {ctx:ctx.join("\n"),src:src.slice(0,7),items};
 }
 async function searchAnswer(h,sys,signal,onStage){
  const key=keyI.value.trim()||SITE_KEY;
@@ -540,7 +541,16 @@ async function searchAnswer(h,sys,signal,onStage){
  const g=await gather(h.at(-1).content.replace(TAIL,""),signal);
  const sys2=sys+(g.ctx?`\n\nهاي معلومات حديثة جبتها هسه من النت (أخبار آخر أسبوعين وويكيبيديا). اعتمد عليها بجوابك، وگول تاريخ الخبر، ولا تخترع شي مو موجود بيها. إذا ما تكفي گول بصراحة إنو ما لگيت تفاصيل كافية:\n${g.ctx}`:"\n\nحاولت أدور بالنت بس ما لگيت نتائج. گول للمستخدم بصراحة إنو ما لگيت أخبار حديثة عن هالموضوع، ولا تخترع.");
  onStage("دا يكتب…");
- return {text:await freeEngine(h,sys2,signal,model.pm),src:g.src};
+ const recent=h.slice(-4);
+ try{return {text:await freeEngine(recent,sys2,signal,model.pm),src:g.src}}catch(e){if(e.name==="AbortError")throw e}
+ // محاولة ثانية بمعلومات أقصر (عناوين بس)
+ if(g.items.length){
+  const short="انت نهرين، تحچي عراقي بس. لخّص هاي العناوين للمستخدم بالعراقي بنقاط قصيرة ويا تاريخ كل خبر، ولا تضيف شي من عندك:\n"+g.items.slice(0,5).map(x=>"- "+x.title+" ("+x.date+")").join("\n");
+  try{return {text:await freeEngine([{role:"user",content:recent.at(-1).content}],short,signal,model.pm),src:g.src}}catch(e){if(e.name==="AbortError")throw e}
+  // إذا الموديل المجاني ما رد: نعرض العناوين نفسها
+  return {text:"الخادم المجاني ما رد هسه، بس هاي آخر العناوين اللي لگيتها:\n\n"+g.items.slice(0,7).map(x=>`- **${x.title}**${x.source?" · "+x.source:""}${x.date?" · "+x.date:""}`).join("\n"),src:g.src};
+ }
+ throw new Error("ما لگيت أخبار عن هالموضوع، والخادم المجاني ما رد. جرب تكتب السؤال بكلمات أوضح.");
 }
 async function answer(ms,onText,signal,web,onStage){
  const sys=SYS+"\nتاريخ اليوم: "+today()+". إذا سألوك عن شي يصير هسه وما عندك معلومات حديثة گول بصراحة إنو معلوماتك ممكن تكون قديمة.\n"+model.extra;
