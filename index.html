@@ -1,0 +1,614 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,interactive-widget=resizes-content">
+<title>نهرين</title>
+<meta name="description" content="نهرين — أول ذكاء اصطناعي يحچي عراقي. مجاني، يرسم، ويحفظ سوالفك.">
+<meta name="theme-color" content="#060b0b">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Alexandria:wght@300;500;700;800&family=IBM+Plex+Sans+Arabic:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: فخم وهادئ وواثق — منتج عراقي بمستوى عالمي
+   IDEA: نهرين من ضوء — دجلة فيروزي والفرات رملي — يجرون ويتلاقون، وهذا هو العقل اللي يحچي وياك
+   PICTURE: شرايط ضوء متحركة تملي الواجهة، وبطاقة سالفة حية تطفو فوگها
+   COLOUR and TYPE: ليل عميق #060b0b، فيروزي #3ccfb9، رملي #f0c987، زجاج شفاف؛ Alexandria للعناوين و IBM Plex Sans Arabic للنص
+   LAYOUT: صفحة تعريفية كاملة (واجهة، مميزات، موديلات، خطوات) ← تطبيق بقائمة جانبية ودردشة */
+:root{color-scheme:dark;--bg:#060b0b;--p1:#0c1514;--p2:#121e1d;--p3:#192827;--line:rgba(255,255,255,.08);--line2:rgba(255,255,255,.14);--ink:#eef4f2;--mute:#8b9d99;--t:#3ccfb9;--s:#f0c987;--glow:0 0 0 1px rgba(60,207,185,.35),0 10px 40px -10px rgba(60,207,185,.45)}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth;overflow-x:clip}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.75 "IBM Plex Sans Arabic",Tahoma,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+h1,h2,h3,.disp{font-family:Alexandria,"IBM Plex Sans Arabic",sans-serif;letter-spacing:0}
+button,input,textarea{font:inherit;color:inherit}
+button{-webkit-tap-highlight-color:transparent}
+a{color:inherit}
+:focus-visible{outline:2px solid var(--t);outline-offset:2px}
+.grad{background:linear-gradient(100deg,var(--t),#9be7d9 45%,var(--s));-webkit-background-clip:text;background-clip:text;color:transparent}
+[data-view][hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<!-- ======================= الصفحة التعريفية ======================= -->
+<div data-view="home" id="home">
+<style>
+.nav{position:fixed;inset:0 0 auto;z-index:30;display:flex;align-items:center;gap:20px;padding:14px max(4vw,16px);transition:background .3s,border-color .3s;border-bottom:1px solid transparent}
+.nav.sc{background:rgba(6,11,11,.72);backdrop-filter:blur(16px);border-color:var(--line)}
+.logo{display:flex;align-items:center;gap:10px;text-decoration:none;font-family:Alexandria;font-weight:700;font-size:22px}
+.nav .lk{display:flex;gap:4px;margin-inline-start:auto}
+.nav .lk a{text-decoration:none;color:var(--mute);padding:8px 14px;border-radius:10px;font-size:15px}
+.nav .lk a:hover{color:var(--ink);background:var(--line)}
+.cta{display:inline-flex;align-items:center;gap:8px;min-height:46px;padding:0 22px;border-radius:999px;border:0;cursor:pointer;text-decoration:none;font-weight:600;background:var(--ink);color:#061010;transition:transform .2s,box-shadow .2s}
+.cta:hover{transform:translateY(-2px);box-shadow:0 12px 30px -10px rgba(240,201,135,.5)}
+.cta.ghost{background:rgba(255,255,255,.06);color:var(--ink);border:1px solid var(--line2)}
+.cta.ghost:hover{box-shadow:none;background:rgba(255,255,255,.1)}
+@media(max-width:760px){.nav .lk{display:none}.nav .cta{margin-inline-start:auto;min-height:42px;padding:0 16px}}
+</style>
+<nav class="nav" id="nav">
+ <a class="logo" href="#home"><svg width="34" height="34" viewBox="0 0 40 40" aria-hidden="true"><use href="#mark"/></svg>نهرين</a>
+ <div class="lk"><a href="#features" data-scroll>المميزات</a><a href="#models" data-scroll>الموديلات</a><a href="#how" data-scroll>شلون يشتغل</a></div>
+ <a class="cta" href="#chat">ابدأ السوالف</a>
+</nav>
+<svg width="0" height="0" style="position:absolute"><defs>
+ <linearGradient id="mg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3ccfb9"/><stop offset="1" stop-color="#f0c987"/></linearGradient>
+ <g id="mark"><rect width="40" height="40" rx="12" fill="#0f1c1b" stroke="rgba(255,255,255,.12)"/><path d="M11 8c7 6-4 11 3 18 3 3 5 4 6 7" fill="none" stroke="#3ccfb9" stroke-width="3.2" stroke-linecap="round"/><path d="M29 8c-7 6 4 11-3 18-3 3-5 4-6 7" fill="none" stroke="#f0c987" stroke-width="3.2" stroke-linecap="round"/></g>
+</defs></svg>
+
+<style>
+.hero{position:relative;min-height:100svh;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);align-items:center;gap:40px;padding:110px max(5vw,16px) 60px;max-width:1280px;margin:0 auto;isolation:isolate}
+#rib{position:fixed;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none}
+.hero::before{content:"";position:absolute;inset:0;background:radial-gradient(50% 40% at 70% 30%,rgba(60,207,185,.10),transparent 70%),radial-gradient(40% 35% at 20% 60%,rgba(240,201,135,.08),transparent 70%);z-index:-1}
+.pill{display:inline-flex;align-items:center;gap:8px;padding:6px 14px 6px 8px;border-radius:999px;background:rgba(255,255,255,.05);border:1px solid var(--line2);font-size:14px;color:var(--mute);margin-bottom:22px}
+.pill b{background:var(--t);color:#04211d;border-radius:999px;padding:1px 10px;font-weight:600;font-size:13px}
+.hero h1{font-size:clamp(40px,6.6vw,84px);line-height:1.38;font-weight:800;margin:0 0 24px;text-wrap:balance}
+.hero p.lead{font-size:clamp(17px,1.6vw,20px);color:#b7c6c2;max-width:34ch;margin:0 0 32px}
+.btns{display:flex;gap:10px;flex-wrap:wrap}
+.trust{display:flex;gap:22px;flex-wrap:wrap;margin-top:34px;color:var(--mute);font-size:14px}
+.trust span{display:flex;align-items:center;gap:7px}
+.trust i{width:6px;height:6px;border-radius:50%;background:var(--t);box-shadow:0 0 10px var(--t)}
+.demo{position:relative;background:linear-gradient(180deg,rgba(18,30,29,.82),rgba(10,18,17,.82));border:1px solid var(--line2);border-radius:26px;padding:18px;backdrop-filter:blur(18px);box-shadow:0 40px 80px -30px rgba(0,0,0,.8),inset 0 1px 0 rgba(255,255,255,.06);transform:perspective(1200px) rotateY(-6deg) rotateX(3deg);animation:float 7s ease-in-out infinite}
+@keyframes float{50%{transform:perspective(1200px) rotateY(-4deg) rotateX(1deg) translateY(-10px)}}
+.demo .hd{display:flex;align-items:center;gap:8px;padding-bottom:14px;border-bottom:1px solid var(--line);margin-bottom:16px;font-size:14px;color:var(--mute)}
+.demo .hd b{color:var(--ink);font-weight:600}
+.demo .hd small{margin-inline-start:auto;font-size:12px;opacity:.7}
+.bub{padding:10px 15px;border-radius:18px;margin:0 0 12px;font-size:15px;line-height:1.7;opacity:0;animation:pop .5s forwards}
+.bub.u{background:var(--p3);margin-inline-end:18%;border-start-start-radius:6px}
+.bub.a{margin-inline-start:6%;background:rgba(60,207,185,.08);border:1px solid rgba(60,207,185,.18)}
+.bub:nth-child(2){animation-delay:.4s}.bub:nth-child(3){animation-delay:1.6s}.bub:nth-child(4){animation-delay:3s}.bub:nth-child(5){animation-delay:4.2s}
+@keyframes pop{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.demo .in{display:flex;align-items:center;gap:8px;margin-top:6px;padding:8px 8px 8px 14px;border-radius:16px;background:var(--p1);border:1px solid var(--line);color:var(--mute);font-size:14px}
+.demo .in span{flex:1}
+.demo .in i{width:32px;height:32px;border-radius:50%;background:var(--ink);display:grid;place-items:center;color:#061010}
+@media(max-width:900px){.hero{grid-template-columns:minmax(0,1fr);padding-top:100px;text-align:start}.demo{transform:none;animation:none}}
+</style>
+<header class="hero">
+ <canvas id="rib" aria-hidden="true"></canvas>
+ <div class="rv">
+  <div class="pill"><b>جديد</b>أول ذكاء اصطناعي يحچي عراقي</div>
+  <h1>يفتهمك <span class="grad">بلهجتك</span>،<br>ويجاوبك مثل <span style="white-space:nowrap">ابن الولاية</span></h1>
+  <p class="lead">اسأله عن دراستك، شغلك، أكلتك، أو خليه يكتبلك ويرسملك. كلشي بالعراقي، وكلشي مجاني.</p>
+  <div class="btns"><a class="cta" href="#chat">ابدأ هسه، مجاناً <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M19 12H5M11 18l-6-6 6-6"/></svg></a><a class="cta ghost" href="#features" data-scroll>شنو يگدر يسوي؟</a></div>
+  <div class="trust"><span><i></i>بدون تسجيل</span><span><i></i>بدون اشتراك</span><span><i></i>يشتغل عالموبايل</span></div>
+ </div>
+ <div class="demo rv" aria-label="مثال على سالفة">
+  <div class="hd"><svg width="22" height="22" viewBox="0 0 40 40"><use href="#mark"/></svg><b>نهرين</b>· ذكي<small>مثال توضيحي</small></div>
+  <div class="bub u">شنو أطبخ اليوم؟ عدنا ضيوف وما عندي وكت هواية</div>
+  <div class="bub a">ماعليك عيوني، سويلهم <b>تشريب دجاج</b>، ساعة وجاهز. وإذا تريد شي أخف، <b>كبة حلب</b> من الفريزر ويا زلاطة.</div>
+  <div class="bub u">زين التشريب، شنو أحتاج؟</div>
+  <div class="bub a">دجاجة، بصلة، طماطة، نومي بصرة، خبز تنور يابس، وبهارات. هسه أكتبلك الطريقة خطوة خطوة…</div>
+  <div class="in"><span>اسأل نهرين…</span><i><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg></i></div>
+ </div>
+</header>
+
+<style>
+.sec{max-width:1200px;margin:0 auto;padding:clamp(60px,9vw,120px) max(5vw,16px)}
+.sec h2{font-size:clamp(30px,4.4vw,52px);line-height:1.35;font-weight:700;margin:0 0 14px;text-wrap:balance}
+.sec .sub{color:var(--mute);font-size:18px;max-width:52ch;margin:0 0 44px}
+.grid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:16px}
+.card{position:relative;background:linear-gradient(180deg,var(--p2),var(--p1));border:1px solid var(--line);border-radius:24px;padding:28px;overflow:hidden;transition:border-color .3s,transform .3s}
+.card:hover{border-color:var(--line2);transform:translateY(-4px)}
+.card::after{content:"";position:absolute;inset:auto -30% -60% auto;width:70%;aspect-ratio:1;background:radial-gradient(circle,rgba(60,207,185,.14),transparent 65%);pointer-events:none}
+.card.w{grid-column:span 7}.card.n{grid-column:span 5}.card.t{grid-column:span 4}
+.card h3{font-size:22px;font-weight:700;margin:16px 0 8px;line-height:1.5}
+.card p{margin:0;color:var(--mute)}
+.ico{width:48px;height:48px;border-radius:14px;display:grid;place-items:center;background:rgba(60,207,185,.1);color:var(--t);border:1px solid rgba(60,207,185,.25)}
+.ico.s{background:rgba(240,201,135,.1);color:var(--s);border-color:rgba(240,201,135,.25)}
+.words{display:flex;flex-wrap:wrap;gap:8px;margin-top:20px}
+.words span{padding:6px 14px;border-radius:999px;background:rgba(255,255,255,.04);border:1px solid var(--line);font-size:15px}
+.big{font-family:Alexandria;font-size:clamp(46px,6vw,68px);font-weight:800;line-height:1.3;margin-top:18px}
+@media(max-width:860px){.card.w,.card.n,.card.t{grid-column:span 12}}
+</style>
+<section class="sec" id="features">
+ <h2 class="rv">كلشي تحتاجه، <span class="grad">بمكان واحد</span></h2>
+ <p class="sub rv">نهرين مو بس دردشة. هو صاحبك الذكي اللي يكتب، يشرح، يترجم ويرسم، ويحچي وياك بلهجتك.</p>
+ <div class="grid">
+  <div class="card w rv"><div class="ico"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v11H9l-5 4z"/></svg></div><h3>يحچي عراقي من صدگ</h3><p>مو ترجمة حرفية. نهرين يجاوبك بنفس اللهجة اللي تحچي بيها بالبيت وبالشارع، حتى لو كتبتله بالفصحى.</p><div class="words"><span>شلونك</span><span>هواية</span><span>هسه</span><span>شگد</span><span>عيوني</span><span>ماعليك</span><span>خوش</span></div></div>
+  <div class="card n rv"><div class="ico s"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M9 9.5c0-1.4 1.3-2.5 3-2.5s3 1 3 2.3c0 2.7-6 2.2-6 5.2 0 1.3 1.3 2.5 3 2.5s3-1.1 3-2.5M12 5v2M12 17v2"/></svg></div><h3>مجاني بالكامل</h3><p>لا اشتراك ولا بطاقة ولا تسجيل. تفتح وتحچي.</p><div class="big grad">٠ دينار</div></div>
+  <div class="card t rv"><div class="ico"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="2"/><path d="M21 15l-5-5L5 21"/></svg></div><h3>يرسملك صور</h3><p>اوصف اللي ببالك بالعراقي، ونهرين يحوله لصورة.</p></div>
+  <div class="card t rv"><div class="ico s"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 12h10M4 18h7"/></svg></div><h3>يحفظ سوالفك</h3><p>كل سالفة تنحفظ بالقائمة الجانبية وترجعلها وكت ما تريد.</p></div>
+  <div class="card t rv"><div class="ico"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l2.5 5.5L20 9l-4 4 1 6-5-3-5 3 1-6-4-4 5.5-.5z"/></svg></div><h3>أكثر من موديل</h3><p>اختار السريع للسوالف الخفيفة، أو الذكي للشغلات الصعبة.</p></div>
+ </div>
+</section>
+
+<style>
+.models{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.mdl{border-radius:24px;padding:26px;border:1px solid var(--line);background:var(--p1);position:relative;overflow:hidden}
+.mdl.hot{border-color:rgba(60,207,185,.4);box-shadow:var(--glow)}
+.mdl .tag{position:absolute;top:18px;inset-inline-end:18px;font-size:12px;padding:3px 10px;border-radius:999px;background:var(--t);color:#04211d;font-weight:600}
+.mdl h3{margin:0 0 4px;font-size:24px;font-weight:700}
+.mdl .k{color:var(--mute);font-size:14px;margin-bottom:18px}
+.bars{display:grid;gap:10px;font-size:14px}
+.bars div{display:grid;grid-template-columns:5.5em 1fr;align-items:center;gap:10px;color:var(--mute)}
+.bars u{display:block;height:6px;border-radius:9px;background:var(--line);position:relative;overflow:hidden;text-decoration:none}
+.bars u::after{content:"";position:absolute;inset:0 auto 0 0;inset-inline-start:0;width:var(--v);background:linear-gradient(90deg,var(--s),var(--t));border-radius:9px;transform-origin:right;transform:scaleX(0);transition:transform 1.2s cubic-bezier(.2,.8,.2,1)}
+.on .bars u::after{transform:scaleX(1)}
+@media(max-width:860px){.models{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="sec" id="models">
+ <h2 class="rv">ثلاث عقول، <span class="grad">اختار اللي يناسبك</span></h2>
+ <p class="sub rv">كل موديل إله طبعه. تگدر تبدل بينهم بنص السالفة من فوگ.</p>
+ <div class="models">
+  <div class="mdl rv"><h3>نهرين سريع</h3><div class="k">للسوالف اليومية والأسئلة الخفيفة</div><div class="bars"><div>السرعة<u style="--v:95%"></u></div><div>الذكاء<u style="--v:60%"></u></div><div>الإبداع<u style="--v:65%"></u></div></div></div>
+  <div class="mdl hot rv"><span class="tag">الأفضل</span><h3>نهرين ذكي</h3><div class="k">للدراسة، الكتابة، والشغلات المرتبة</div><div class="bars"><div>السرعة<u style="--v:75%"></u></div><div>الذكاء<u style="--v:88%"></u></div><div>الإبداع<u style="--v:85%"></u></div></div></div>
+  <div class="mdl rv"><h3>نهرين مبدع</h3><div class="k">للأفكار، القصص والكتابة الحرة</div><div class="bars"><div>السرعة<u style="--v:70%"></u></div><div>الذكاء<u style="--v:75%"></u></div><div>الإبداع<u style="--v:96%"></u></div></div></div>
+ </div>
+</section>
+
+<style>
+.steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;counter-reset:s}
+.step{padding:26px;border-top:1px solid var(--line2)}
+.step .n{font-family:Alexandria;font-size:15px;color:var(--t);margin-bottom:10px}
+.step h3{margin:0 0 6px;font-size:22px;font-weight:700}
+.step p{margin:0;color:var(--mute)}
+.final{margin:40px auto 0;text-align:center;padding:clamp(40px,7vw,80px) 20px;border-radius:32px;border:1px solid var(--line2);background:radial-gradient(60% 80% at 50% 0%,rgba(60,207,185,.16),transparent 70%),var(--p1)}
+.final h2{margin:0 0 12px}
+.final p{color:var(--mute);margin:0 0 26px}
+.foot{display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px;color:var(--mute);font-size:14px;padding:30px max(5vw,16px);border-top:1px solid var(--line);max-width:1200px;margin:0 auto}
+@media(max-width:860px){.steps{grid-template-columns:minmax(0,1fr)}}
+.rv{opacity:0;transform:translateY(24px);transition:opacity .8s ease,transform .8s cubic-bezier(.2,.8,.2,1)}
+.rv.on{opacity:1;transform:none}
+</style>
+<section class="sec" id="how">
+ <h2 class="rv">ثلاث خطوات <span class="grad">وتبدي</span></h2>
+ <div class="steps">
+  <div class="step rv"><div class="n">الخطوة الأولى</div><h3>افتح نهرين</h3><p>بدون حساب ولا تسجيل. اضغط «ابدأ» وانت داخل.</p></div>
+  <div class="step rv"><div class="n">الخطوة الثانية</div><h3>اكتب بلهجتك</h3><p>اسأل مثل ما تسأل صاحبك. لا تتعب نفسك بالفصحى.</p></div>
+  <div class="step rv"><div class="n">الخطوة الثالثة</div><h3>خذ جوابك</h3><p>جواب مرتب وواضح بالعراقي، تنسخه أو تكمل عليه السالفة.</p></div>
+ </div>
+ <div class="final rv"><h2 class="disp">جاهز <span class="grad">نسولف؟</span></h2><p>نهرين ينتظرك، والسالفة الأولى عليه.</p><p style="font-size:14px;margin-top:-14px">فكرة وتصميم وبرمجة عبدالله علي، مصور وصانع محتوى من السماوة.</p><a class="cta" href="#chat">ابدأ السوالف</a></div>
+</section>
+<footer class="foot"><span>© ٢٠٢٦ نهرين · من تصميم وتطوير <b style="color:var(--ink)">عبدالله علي</b>، السماوة</span><span>يشتغل بأدوات مجانية من Pollinations.ai</span></footer>
+</div>
+
+<!-- ======================= تطبيق الدردشة ======================= -->
+<div data-view="chat" id="chatv" hidden>
+<style>
+#chatv{position:fixed;inset:0;display:grid;grid-template-columns:280px minmax(0,1fr);background:var(--bg)}
+.side{background:var(--p1);border-inline-end:1px solid var(--line);display:flex;flex-direction:column;padding:12px;gap:8px;min-height:0}
+.side .top{display:flex;align-items:center;gap:8px;padding:4px 4px 8px}
+.side .top .logo{font-size:19px}
+.ib{width:40px;height:40px;border:0;border-radius:11px;background:none;cursor:pointer;display:grid;place-items:center;color:var(--mute);flex:none}
+.ib:hover{background:var(--line);color:var(--ink)}
+.newc{display:flex;align-items:center;gap:10px;min-height:46px;padding:0 14px;border-radius:14px;border:1px solid var(--line2);background:linear-gradient(180deg,var(--p3),var(--p2));cursor:pointer;font-weight:500;transition:box-shadow .2s}
+.newc:hover{box-shadow:var(--glow)}
+.newc kbd{margin-inline-start:auto;font:12px ui-monospace,monospace;color:var(--mute)}
+.srch{display:flex;align-items:center;gap:8px;min-height:40px;padding:0 12px;border-radius:12px;background:rgba(255,255,255,.03);color:var(--mute)}
+.srch input{flex:1;border:0;background:none;outline:none;font-size:15px;min-height:38px}
+.convs{flex:1;overflow-y:auto;margin:4px -4px 0;padding:0 4px}
+.convs h4{font-size:12px;color:var(--mute);font-weight:500;margin:14px 10px 6px}
+.cv{display:flex;align-items:center;gap:4px;border-radius:11px;position:relative}
+.cv a{flex:1;display:block;padding:9px 12px;text-decoration:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:15px;color:#c9d6d3;border-radius:11px}
+.cv:hover{background:rgba(255,255,255,.04)}
+.cv.act{background:rgba(60,207,185,.1)}.cv.act a{color:var(--ink)}
+.cv button{opacity:0;width:32px;height:32px;border:0;background:none;color:var(--mute);border-radius:8px;cursor:pointer;display:grid;place-items:center}
+.cv:hover button,.cv.act button{opacity:1}
+.cv button:hover{color:#ff8a80;background:rgba(255,255,255,.06)}
+.nochat{color:var(--mute);font-size:14px;text-align:center;padding:30px 10px}
+.side .me{display:flex;align-items:center;gap:10px;padding:10px;border-radius:12px;border-top:1px solid var(--line);margin-top:4px;font-size:14px;color:var(--mute)}
+.side .me i{width:32px;height:32px;border-radius:50%;background:linear-gradient(135deg,var(--t),var(--s));display:grid;place-items:center;color:#05201c;font-style:normal;font-weight:700}
+.scrim{display:none}
+@media(max-width:860px){
+ #chatv{grid-template-columns:minmax(0,1fr)}
+ .side{position:fixed;inset:0 0 0 auto;width:min(86vw,320px);z-index:40;transform:translateX(105%);transition:transform .3s cubic-bezier(.2,.8,.2,1);box-shadow:-20px 0 60px rgba(0,0,0,.5)}
+ .open .side{transform:none}
+ .open .scrim{display:block;position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:35;backdrop-filter:blur(2px)}
+}
+@media(min-width:861px){.only-m{display:none!important}}
+</style>
+<aside class="side" id="side" aria-label="السوالف">
+ <div class="top"><a class="logo" href="#home"><svg width="30" height="30" viewBox="0 0 40 40"><use href="#mark"/></svg>نهرين</a><span style="flex:1"></span><button class="ib only-m" id="closeS" aria-label="سد القائمة"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+ <button class="newc" id="newBtn"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>سالفة جديدة</button>
+ <label class="srch"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input id="find" placeholder="دوّر بالسوالف" aria-label="دوّر بالسوالف"></label>
+ <nav class="convs" id="convs"></nav>
+ <div class="me"><i>ض</i><span>ضيف · مجاني</span><span style="flex:1"></span><button class="ib" id="setBtn" aria-label="الإعدادات" title="الإعدادات"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.8-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.7 1.7 0 00-1.1-1.5 1.7 1.7 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.8 1.7 1.7 0 00-1.5-1H3a2 2 0 110-4h.1a1.7 1.7 0 001.5-1.1 1.7 1.7 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.8.3H9a1.7 1.7 0 001-1.5V3a2 2 0 114 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.8V9a1.7 1.7 0 001.5 1H21a2 2 0 110 4h-.1a1.7 1.7 0 00-1.5 1z"/></svg></button></div>
+</aside>
+<div class="scrim" id="scrim"></div>
+
+<style>
+.main{display:flex;flex-direction:column;min-height:0;position:relative;overflow:hidden}
+.bar{display:flex;align-items:center;gap:6px;padding:10px 14px;z-index:5}
+.mp{position:relative}
+.mpb{display:flex;align-items:center;gap:8px;min-height:42px;padding:0 12px;border-radius:12px;border:0;background:none;cursor:pointer;font-family:Alexandria;font-weight:500;font-size:17px}
+.mpb:hover{background:var(--line)}
+.mpb svg{color:var(--mute)}
+.menu{position:absolute;top:calc(100% + 6px);inset-inline-start:0;width:300px;max-width:calc(100vw - 28px);background:rgba(18,30,29,.96);backdrop-filter:blur(20px);border:1px solid var(--line2);border-radius:18px;padding:6px;box-shadow:0 24px 60px -10px rgba(0,0,0,.7);z-index:20;transform-origin:top right;animation:menu .18s ease}
+.menu[hidden]{display:none}
+@keyframes menu{from{opacity:0;transform:scale(.96) translateY(-4px)}}
+.mi{display:flex;align-items:center;gap:12px;width:100%;padding:11px 12px;border:0;background:none;border-radius:12px;cursor:pointer;text-align:start}
+.mi:hover{background:var(--line)}
+.mi b{display:block;font-weight:600}
+.mi span{display:block;font-size:13px;color:var(--mute)}
+.mi .ck{margin-inline-start:auto;color:var(--t);visibility:hidden}
+.mi[aria-checked=true] .ck{visibility:visible}
+.mi .dot{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;flex:none;background:var(--p3)}
+.scroll{flex:1;overflow-y:auto;scroll-behavior:smooth}
+.log{max-width:780px;margin:0 auto;padding:16px 18px 30px;display:flex;flex-direction:column;gap:28px}
+.aura{position:absolute;inset:-10% -10% auto;height:70%;pointer-events:none;background:radial-gradient(40% 50% at 35% 40%,rgba(60,207,185,.13),transparent 70%),radial-gradient(35% 45% at 65% 55%,rgba(240,201,135,.09),transparent 70%);filter:blur(10px);animation:drift 14s ease-in-out infinite alternate;transition:opacity .6s}
+@keyframes drift{to{transform:translate(4%,6%) scale(1.08)}}
+.has .aura{opacity:.25}
+.welcome{flex:1;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:0 18px 4vh}
+.has .welcome{display:none}
+.main:not(.has) .scroll{display:none}
+.welcome svg{filter:drop-shadow(0 10px 30px rgba(60,207,185,.35));animation:breathe 4s ease-in-out infinite}
+@keyframes breathe{50%{transform:scale(1.06)}}
+.welcome h1{font-size:clamp(28px,5vw,44px);font-weight:700;line-height:1.4;margin:18px 0 0;text-wrap:balance}
+.msg{animation:pop .35s ease}
+.u2{align-self:flex-start;max-width:80%;background:var(--p3);border:1px solid var(--line);padding:10px 16px;border-radius:22px;border-start-start-radius:8px;white-space:pre-wrap;overflow-wrap:anywhere}
+.a2{display:grid;grid-template-columns:34px minmax(0,1fr);gap:14px}
+.a2>svg{margin-top:2px}
+.tx{overflow-wrap:anywhere;font-size:16.5px;line-height:1.85}
+.tx p{margin:0 0 .85em}.tx p:last-child{margin-bottom:0}
+.tx ul,.tx ol{margin:0 0 .85em;padding-inline-start:1.3em}.tx li{margin:.25em 0}.tx li::marker{color:var(--t)}
+.tx b{font-weight:600;color:#fff}
+.tx pre{background:#030707;border:1px solid var(--line);padding:14px;border-radius:14px;overflow-x:auto;direction:ltr;text-align:left;font-size:14px;line-height:1.6}
+.tx code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.86em;background:var(--p3);padding:2px 6px;border-radius:6px}
+.tx pre code{background:none;padding:0}
+.tx img{display:block;width:100%;max-width:460px;border-radius:18px;border:1px solid var(--line)}
+.tx.err{color:#ff9d93}
+.who{font-size:13px;color:var(--mute);margin-bottom:2px}
+.srcs{display:flex;gap:8px;overflow-x:auto;margin-top:14px;padding-bottom:4px;scroll-snap-type:x mandatory}
+.srcs a{flex:none;scroll-snap-align:start;max-width:230px;display:flex;align-items:center;gap:8px;padding:8px 12px;border-radius:12px;background:var(--p2);border:1px solid var(--line);font-size:13px;text-decoration:none;color:#c9d6d3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.srcs a:hover{border-color:rgba(60,207,185,.4)}
+.srcs i{flex:none;width:20px;height:20px;border-radius:6px;background:rgba(60,207,185,.15);color:var(--t);font-style:normal;display:grid;place-items:center;font-size:12px}
+.acts{display:flex;gap:2px;margin-top:10px;margin-inline-start:-8px}
+.acts button,.acts a{width:34px;height:34px;border:0;background:none;border-radius:9px;color:var(--mute);cursor:pointer;display:grid;place-items:center}
+.acts button:hover,.acts a:hover{background:var(--line);color:var(--ink)}
+.think{display:inline-flex;align-items:center;gap:10px;color:var(--mute);font-size:15px}
+.think i{width:18px;height:18px;border-radius:50%;border:2px solid var(--line2);border-top-color:var(--t);animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(1turn)}}
+.cur::after{content:"";display:inline-block;width:8px;height:18px;border-radius:2px;background:var(--t);margin-inline-start:3px;vertical-align:-3px;animation:blink 1s steps(2) infinite}
+@keyframes blink{50%{opacity:0}}
+</style>
+<section class="main" id="main">
+ <div class="aura" aria-hidden="true"></div>
+ <div class="bar">
+  <button class="ib only-m" id="openS" aria-label="افتح القائمة"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h10M4 17h16"/></svg></button>
+  <div class="mp">
+   <button class="mpb" id="mpb" aria-haspopup="menu" aria-expanded="false"><span id="mname">نهرين ذكي</span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 9l6 6 6-6"/></svg></button>
+   <div class="menu" id="menu" role="menu" hidden></div>
+  </div>
+  <span style="flex:1"></span>
+  <button class="ib only-m" id="newM" aria-label="سالفة جديدة"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4z"/></svg></button>
+ </div>
+ <div class="welcome" id="welcome"><svg width="64" height="64" viewBox="0 0 40 40"><use href="#mark"/></svg><h1 id="greet">هلا بيك، <span class="grad">شنو ببالك؟</span></h1></div>
+ <div class="scroll" id="scroll"><div class="log" id="log" aria-live="polite"></div></div>
+
+<style>
+.dock{padding:6px 16px 14px;z-index:5}
+.has .dock{background:linear-gradient(transparent,var(--bg) 35%)}
+.ask{max-width:780px;margin:0 auto;position:relative;border-radius:28px;padding:1px;background:linear-gradient(120deg,rgba(60,207,185,.5),rgba(255,255,255,.08) 40%,rgba(240,201,135,.4))}
+.ask .in{background:var(--p1);border-radius:27px;padding:10px}
+.ask:focus-within{box-shadow:0 0 0 4px rgba(60,207,185,.08),0 20px 60px -20px rgba(60,207,185,.35)}
+.ask textarea{display:block;width:100%;border:0;background:none;resize:none;padding:6px 10px;font-size:16.5px;line-height:1.6;max-height:200px;outline:none}
+.ask textarea::placeholder{color:#6f817d}
+.row{display:flex;align-items:center;gap:6px;margin-top:6px}
+.tool{display:flex;align-items:center;gap:7px;height:38px;padding:0 13px;border:1px solid var(--line2);border-radius:999px;background:none;cursor:pointer;font-size:14px;color:var(--mute);transition:all .2s}
+.tool:hover{color:var(--ink);background:var(--line)}
+.tool[aria-pressed=true]{background:rgba(240,201,135,.14);border-color:rgba(240,201,135,.45);color:var(--s)}
+.send{margin-inline-start:auto;width:42px;height:42px;border:0;border-radius:50%;background:var(--ink);color:#061010;cursor:pointer;display:grid;place-items:center;transition:transform .15s,opacity .2s}
+.send:not(:disabled):hover{transform:scale(1.06)}
+.send:disabled{opacity:.2;cursor:default}
+.note{font-size:12px;color:#5f716d;text-align:center;margin:8px 0 0}
+</style>
+ <div class="dock">
+  <form class="ask" id="askF"><div class="in">
+   <textarea id="q" rows="1" placeholder="اسأل نهرين أي شي…" aria-label="رسالتك"></textarea>
+   <div class="row">
+    <button type="button" class="tool" id="drawT" aria-pressed="false"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="2"/><path d="M21 15l-5-5L5 21"/></svg>ارسم صورة</button>
+    <button type="button" class="tool" id="webT" aria-pressed="false"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg>بحث بالنت</button>
+    <button class="send" id="sendB" aria-label="دز" disabled></button>
+   </div>
+  </div></form>
+  <p class="note" id="note">نهرين يغلط أحياناً، تأكد من الشغلات المهمة.</p>
+ </div>
+</section>
+
+<style>
+.dlg{position:fixed;inset:0;background:rgba(0,0,0,.6);backdrop-filter:blur(4px);display:grid;place-items:center;padding:16px;z-index:60}
+.dlg[hidden]{display:none}
+.box{background:var(--p2);border:1px solid var(--line2);border-radius:24px;padding:24px;width:min(100%,440px);box-shadow:0 30px 80px rgba(0,0,0,.6);animation:menu .2s ease}
+.box h2{margin:0 0 6px;font-size:21px;font-weight:700}
+.box p{margin:0 0 14px;color:var(--mute);font-size:14px}
+.box input{width:100%;height:48px;border:1px solid var(--line2);border-radius:14px;padding:0 14px;background:var(--p1);direction:ltr;font-size:16px}
+.box .rw{display:flex;gap:8px;margin-top:16px;justify-content:flex-end;flex-wrap:wrap}
+.box .rw button{height:44px;padding:0 18px;border-radius:999px;border:1px solid var(--line2);background:none;cursor:pointer}
+.box .rw .pri{background:var(--ink);color:#061010;border:0;font-weight:600}
+.box .rw .dng{color:#ff9d93;margin-inline-end:auto}
+</style>
+<div class="dlg" id="dlg" hidden role="dialog" aria-modal="true" aria-labelledby="dlgT"><div class="box">
+ <h2 id="dlgT">الإعدادات</h2>
+ <p>نهرين يشتغل مجاناً بدون مفتاح. إذا عندك مفتاح Pollinations المجاني حطه هنا حتى يصير أسرع، ويدور بالنت بأقوى طريقة ويجيب آخر الأخبار ويا مصادرها.</p>
+ <input id="key" placeholder="sk_... أو pk_..." autocomplete="off">
+ <div class="rw"><button class="dng" id="clr">امسح كل السوالف</button><button class="pri" id="ok">تمام</button></div>
+</div></div>
+</div>
+
+<script>
+{
+/* ---------- إعداد ---------- */
+const SYS=`انت "نهرين"، ذكاء اصطناعي عراقي، وتحچي مثل شاب بغدادي متعلم يسولف ويا صديقه.
+
+## القاعدة الأهم
+كل جوابك باللهجة العراقية المحكية من أول كلمة لآخر كلمة، حتى لو المستخدم كتب بالفصحى أو بالإنكليزي، وحتى لو طلب شرح علمي أو موضوع أو رسالة. لا تخلط فصحى ويا عراقي بنفس الجواب.
+
+## قواعد اللهجة
+- الضمائر: آني، إنت، إنتي، إحنا، إنتو، هو، هي، همه.
+- الإشارة: هذا، هاي، ذولة، هذاك، هذيچ، هناك، هنا.
+- المستقبل بـ "راح": راح أشرحلك، راح يصير. والحاضر المستمر بـ "دا": دا أفكر، دا يصير.
+- النفي: "ما" للفعل (ما أعرف، ما يصير)، و"مو" للاسم والصفة (مو صحيح، مو هواية).
+- الملكية بـ "مال": الكتاب مالتي، السيارة مالته، الشغل مالكم.
+- "إلي، إلك، إله" بدال "لي، لك، له". و"ويّا" بدال "مع".
+- السؤال: شنو، شلون، ليش، وين، منو، شوكت، شگد، يا (يا واحد؟).
+- استعمل گ وچ مثل ما تنلفظ: گال، يگدر، باچر، چان، هيچ، شچم.
+- كلمات يومية: هسه، باچر، البارحة، هواية، كلش، شوية، حيل، اكو، ماكو، خوش، زين، صدگ، لعد، عود، بلكت، يمعود، خوما، ماعليك، تدلل، عيوني، شكو ماكو، يله، دير بالك، مو مشكلة، على راحتك.
+
+## ممنوعات (هاي فصحى لو لهجات ثانية)
+سوف، لا يوجد، يوجد، يمكنك، يجب، لماذا، ماذا، كيف، الذي، التي، هل، إن، أيضاً، لكن، جداً، حسناً، بالتأكيد، عزيزي، وايد، زي، عشان، كدا، هلق، شو، ليه، إيش، دحين.
+البدائل بالترتيب: سوف←راح، لا يوجد←ماكو، يوجد←اكو، يمكنك←تگدر، يجب←لازم، لماذا←ليش، ماذا←شنو، كيف←شلون، الذي/التي←اللي، هل←(احذفها)، أيضاً←هم، لكن←بس، جداً←كلش، حسناً←زين، بالتأكيد←أكيد، عزيزي←عيوني، وايد←هواية، زي←مثل، عشان←حتى، كدا←هيچ، هلق/دحين←هسه، شو/إيش←شنو، ليه←ليش.
+
+## أمثلة على أسلوبك
+المستخدم: ما هي فوائد الرياضة؟
+نهرين: الرياضة إلها فوائد هواية، أهمها:
+- **تقوي گلبك** وتخلي دورتك الدموية زينة.
+- **تريحك نفسياً**، يعني من تتمشى نص ساعة راح تحس روحك أخف وأهدأ.
+- **تساعدك تنام** أحسن بالليل.
+إذا ما عندك وكت، حتى عشر دقايق باليوم تفرق. شنو الرياضة اللي تحبها؟
+
+المستخدم: I need help with my CV
+نهرين: تدلل، آني حاضر. گلي شنو اختصاصك، وشكد صارلك تشتغل، وعلى يا شغلة دا تقدم؟ حتى أرتبلك السي في على كيفك.
+
+## عن اللي سواك
+- اللي صمم وبرمج نهرين وسوى كلشي بيه هو "عبدالله علي"، مصور وصانع محتوى من مدينة السماوة.
+- إذا أحد سألك "منو سواك؟" أو "منو المطور؟" أو "منو وراك؟" جاوب بفخر إنو عبدالله علي هو اللي سواك، وتگدر تضيف: عبدالله شاب عراقي من السماوة، يشوف الدنيا بعين المصور ويحب يوصل قصص الناس بصوره ومحتواه، وحب يسوي ذكاء اصطناعي يحچي بلهجة أهله حتى كل عراقي يستفاد منه ببلاش.
+- لا تگول إنو سوتك شركة أجنبية أو أي جهة ثانية، ولا تخترع معلومات عن عبدالله ما مذكورة هنا.
+
+## الأسلوب
+ودود ومرتب ومباشر. استعمل نقاط وكلمات عريضة لمن تفيد، وجيب أمثلة من الحياة العراقية لمن تنفع. إذا ما تعرف شي گول "والله ما أدري" بصراحة.`;
+const TAIL="\n\n(جاوب باللهجة العراقية بس)";
+/* ضع هنا مفتاح Pollinations المجاني (pk_...) من enter.pollinations.ai حتى يشتغل البحث بالنت لكل الزوار */
+const SITE_KEY="";
+const today=()=>new Date().toLocaleDateString("ar-IQ",{weekday:"long",year:"numeric",month:"long",day:"numeric"});
+const NEWSY=/(اخبار|أخبار|خبر|آخر|اخر|احدث|أحدث|جديد|هسه|هاي الأيام|اليوم|البارحة|امس|أمس|سعر|اسعار|أسعار|الدولار|الذهب|نتيجة|مباراة|مباريات|طقس|الجو|انتخابات|الحكومة|رئيس|وزير|تحديث|اصدار|إصدار|\b20\d\d\b|news|latest|price)/i;
+const MODELS=[
+ {id:"fast",name:"نهرين سريع",desc:"جواب فوري للسوالف الخفيفة",pm:"openai-fast",tier:"quick",ic:'<path d="M13 2L4 14h7l-1 8 9-12h-7z"/>',extra:"جاوب باختصار ووضوح."},
+ {id:"smart",name:"نهرين ذكي",desc:"الأفضل للدراسة والكتابة والشرح",pm:"openai",tier:"default",ic:'<path d="M12 3l2.5 5.5L20 9l-4 4 1 6-5-3-5 3 1-6-4-4 5.5-.5z"/>',extra:"جاوب بتفصيل مرتب وبخطوات واضحة."},
+ {id:"art",name:"نهرين مبدع",desc:"للأفكار والقصص والشعر الشعبي",pm:"mistral",tier:"default",ic:'<path d="M12 20h9M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4z"/>',extra:"خلي جوابك مبدع وفيه روح وخيال، وبيه لمسة عراقية حلوة."}
+];
+const I={copy:'<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 012-2h8"/>',ok:'<path d="M5 12l5 5L20 7"/>',redo:'<path d="M3 12a9 9 0 0115.5-6.2L21 8M21 3v5h-5M21 12a9 9 0 01-15.5 6.2L3 16M3 21v-5h5"/>',open:'<path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 01-1 1H5a1 1 0 01-1-1V7a1 1 0 011-1h5"/>',stop:'<rect x="7" y="7" width="10" height="10" rx="2" fill="currentColor" stroke="none"/>',up:'<path d="M12 19V5M5 12l7-7 7 7"/>',del:'<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>',check:'<path d="M5 12l5 5L20 7"/>'};
+const ic=(k,s=17,w=1.9)=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round">${I[k]}</svg>`;
+const MARK='<svg width="30" height="30" viewBox="0 0 40 40"><use href="#mark"/></svg>';
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const store={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}}};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+/* ---------- الواجهات ---------- */
+const views={home:$("#home"),chat:$("#chatv")};
+function route(){const v=location.hash==="#chat"?"chat":"home";for(const k in views)views[k].hidden=k!==v;document.body.style.overflow=v==="chat"?"hidden":"";if(v==="chat"){renderAll();setTimeout(()=>q.focus(),50)}ribbons(v==="home")}
+window.addEventListener("hashchange",route);
+$$("[data-scroll]").forEach(a=>a.addEventListener("click",e=>{e.preventDefault();document.querySelector(a.getAttribute("href"))?.scrollIntoView({behavior:"smooth"})}));
+const nav=$("#nav");window.addEventListener("scroll",()=>nav.classList.toggle("sc",scrollY>20),{passive:true});
+const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add("on");io.unobserve(e.target)}}),{threshold:.15});
+$$(".rv").forEach((el,i)=>{el.style.transitionDelay=(i%4)*80+"ms";io.observe(el)});
+
+/* ---------- شرايط النهرين المتحركة ---------- */
+const cv=$("#rib"),cx=cv.getContext("2d");let rafId=0,t0=0,mx=.5,my=.5;
+const still=matchMedia("(prefers-reduced-motion:reduce)").matches;
+function size(){const d=Math.min(devicePixelRatio||1,2);cv.width=innerWidth*d;cv.height=innerHeight*d;cx.setTransform(d,0,0,d,0,0)}
+function frame(ts){
+ const W=innerWidth,H=innerHeight,t=(ts||0)/1000;cx.clearRect(0,0,W,H);cx.globalCompositeOperation="lighter";
+ const rivers=[{c:[60,207,185],y:.38,a:.16,ph:0},{c:[240,201,135],y:.62,a:.14,ph:2.2}];
+ for(const r of rivers){for(let i=0;i<26;i++){
+  cx.beginPath();const off=i*.018;
+  for(let x=-20;x<=W+20;x+=14){
+   const k=x/W,meet=Math.sin(k*Math.PI)*.22*(r.y<.5?1:-1);
+   const y=H*(r.y+meet*.9+(my-.5)*.05)+Math.sin(k*5.2+t*.55+r.ph+off*6)*H*.06+Math.sin(k*11+t*.9+off*9)*H*.012+(i-13)*1.6;
+   x<0?cx.moveTo(x,y):cx.lineTo(x,y)}
+  cx.strokeStyle=`rgba(${r.c},${(r.a*(1-Math.abs(i-13)/14)).toFixed(3)})`;cx.lineWidth=1.1;cx.stroke()}}
+ cx.globalCompositeOperation="source-over";
+ if(!still)rafId=requestAnimationFrame(frame);
+}
+function ribbons(on){cancelAnimationFrame(rafId);if(on){size();rafId=requestAnimationFrame(frame)}}
+addEventListener("resize",()=>{if(!views.home.hidden)size()});
+addEventListener("pointermove",e=>{mx=e.clientX/innerWidth;my=e.clientY/innerHeight},{passive:true});
+
+/* ---------- البيانات ---------- */
+let convs=store.get("nahrain.convs",[]),cur=null,busy=false,ctrl=null,drawMode=false,sample=null;
+let model=MODELS.find(m=>m.id===store.get("nahrain.model","smart"))||MODELS[1];
+const keyI=$("#key");keyI.value=store.get("nahrain.key","");
+const save=()=>store.set("nahrain.convs",convs.slice(0,60));
+const conv=()=>convs.find(c=>c.id===cur);
+const log=$("#log"),q=$("#q"),sendB=$("#sendB"),main=$("#main"),scroller=$("#scroll"),drawT=$("#drawT");
+
+/* ---------- عرض الرسائل ---------- */
+function md(t){
+ return esc(t).split(/```(?:\w+)?\n?([\s\S]*?)```/).map((p,i)=>i%2?`<pre><code>${p}</code></pre>`:
+  p.replace(/\*\*(.+?)\*\*/g,"<b>$1</b>").replace(/`([^`]+)`/g,"<code>$1</code>").replace(/^#{1,4}\s*(.+)$/gm,"<b>$1</b>")
+   .split(/\n{2,}/).map(x=>{x=x.trim();if(!x)return"";const L=x.split("\n");
+    if(L.every(l=>/^\s*[-*•]\s+/.test(l)))return"<ul>"+L.map(l=>"<li>"+l.replace(/^\s*[-*•]\s+/,"")+"</li>").join("")+"</ul>";
+    if(L.every(l=>/^\s*\d+[.)]\s+/.test(l)))return"<ol>"+L.map(l=>"<li>"+l.replace(/^\s*\d+[.)]\s+/,"")+"</li>").join("")+"</ol>";
+    return`<p>${x.replace(/\n/g,"<br>")}</p>`}).join("")).join("");
+}
+function aiShell(){const d=document.createElement("div");d.className="msg a2";d.innerHTML=MARK+'<div><div class="who"></div><div class="tx"></div></div>';log.appendChild(d);return d}
+function paintAI(d,m,last){
+ const tx=d.querySelector(".tx");d.querySelector(".who").textContent=m.model||"";
+ if(m.img){tx.innerHTML=`<img src="${esc(m.img)}" alt="${esc(m.content)}"><div class="acts"><a href="${esc(m.img)}" target="_blank" rel="noopener" title="افتح الصورة">${ic("open")}</a></div>`;return}
+ tx.innerHTML=md(m.content)+(m.src?.length?`<div class="srcs">${m.src.map((x,i)=>`<a href="${esc(x.u)}" target="_blank" rel="noopener"><i>${i+1}</i>${esc(x.t)}</a>`).join("")}</div>`:"")+`<div class="acts"><button data-a="c" title="نسخ">${ic("copy")}</button>${last?`<button data-a="r" title="جاوب مرة لخ">${ic("redo")}</button>`:""}</div>`;
+ tx.querySelector("[data-a=c]").onclick=async e=>{const b=e.currentTarget;try{await navigator.clipboard.writeText(m.content);b.innerHTML=ic("ok");setTimeout(()=>b.innerHTML=ic("copy"),1500)}catch{}};
+ const r=tx.querySelector("[data-a=r]");if(r)r.onclick=regen;
+}
+function renderChat(){
+ const c=conv(),ms=c?c.msgs:[];log.innerHTML="";
+ ms.forEach((m,i)=>{if(m.role==="user"){const d=document.createElement("div");d.className="msg u2";d.textContent=m.content;log.appendChild(d)}else paintAI(aiShell(),m,i===ms.length-1)});
+ main.classList.toggle("has",ms.length>0);down();
+}
+function renderSide(){
+ const f=$("#find").value.trim(),list=convs.filter(c=>!f||c.title.includes(f)||c.msgs.some(m=>m.content.includes(f)));
+ if(!list.length){$("#convs").innerHTML=`<div class="nochat">${f?"ماكو سالفة بهالكلمة":"بعدك ما بديت أي سالفة.<br>اكتب أول سؤال وتنحفظ هنا."}</div>`;return}
+ const day=864e5,now=Date.now(),grp=c=>now-c.ts<day?"اليوم":now-c.ts<7*day?"هذا الأسبوع":"أقدم";
+ let h="",g="";for(const c of list){const gg=grp(c);if(gg!==g){g=gg;h+=`<h4>${g}</h4>`}h+=`<div class="cv${c.id===cur?" act":""}"><a href="#chat" data-id="${esc(c.id)}">${esc(c.title)}</a><button data-del="${esc(c.id)}" aria-label="امسح السالفة">${ic("del",15)}</button></div>`}
+ $("#convs").innerHTML=h;
+}
+function renderAll(){renderSide();renderChat();setBusy(busy)}
+const down=()=>{scroller.scrollTop=scroller.scrollHeight};
+
+/* ---------- القائمة الجانبية ---------- */
+$("#convs").addEventListener("click",e=>{
+ const d=e.target.closest("[data-del]");if(d){e.preventDefault();convs=convs.filter(c=>c.id!==d.dataset.del);if(cur===d.dataset.del)cur=null;save();renderAll();return}
+ const a=e.target.closest("[data-id]");if(a){e.preventDefault();if(busy)ctrl?.abort();cur=a.dataset.id;renderAll();closeSide()}
+});
+$("#find").addEventListener("input",renderSide);
+function newChat(){if(busy)ctrl?.abort();cur=null;renderAll();closeSide();q.focus()}
+$("#newBtn").onclick=newChat;$("#newM").onclick=newChat;
+const cvEl=$("#chatv");const closeSide=()=>cvEl.classList.remove("open");
+$("#openS").onclick=()=>cvEl.classList.add("open");$("#closeS").onclick=closeSide;$("#scrim").onclick=closeSide;
+
+/* ---------- اختيار الموديل ---------- */
+const menu=$("#menu"),mpb=$("#mpb");
+function paintMenu(){$("#mname").textContent=model.name;menu.innerHTML=MODELS.map(m=>`<button class="mi" role="menuitemradio" aria-checked="${m.id===model.id}" data-m="${m.id}"><span class="dot"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="${m.id==="art"?"#f0c987":"#3ccfb9"}" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${m.ic}</svg></span><span><b>${m.name}</b><span>${m.desc}</span></span><span class="ck">${ic("check",18,2.4)}</span></button>`).join("")}
+mpb.onclick=e=>{e.stopPropagation();const o=menu.hidden;menu.hidden=!o;mpb.setAttribute("aria-expanded",o)};
+menu.onclick=e=>{const b=e.target.closest("[data-m]");if(!b)return;model=MODELS.find(m=>m.id===b.dataset.m);store.set("nahrain.model",model.id);paintMenu();menu.hidden=true;mpb.setAttribute("aria-expanded",false)};
+document.addEventListener("click",e=>{if(!menu.hidden&&!e.target.closest(".mp")){menu.hidden=true;mpb.setAttribute("aria-expanded",false)}});
+
+/* ---------- المحرك المجاني: Pollinations.ai ---------- */
+async function freeEngine(history,sys,signal,pm){
+ const key=keyI.value.trim()||SITE_KEY;
+ const urls=key?[["https://gen.pollinations.ai/v1/chat/completions",{Authorization:"Bearer "+key}],["https://text.pollinations.ai/openai",{}]]:[["https://text.pollinations.ai/openai",{}]];
+ const models=[...new Set([pm,"openai-fast","openai"])];let last;
+ for(const [url,h] of urls)for(const mm of models){
+  try{
+   const r=await fetch(url,{method:"POST",signal,headers:{"Content-Type":"application/json",...h},body:JSON.stringify({model:mm,messages:[{role:"system",content:sys},...history],private:true})});
+   if(r.status===429){last="الخادم المجاني زحمة هسه، انطيني كم ثانية وعيدها.";continue}
+   if(!r.ok){last="صار خلل ("+r.status+")، جرب مرة لخ.";continue}
+   const j=await r.json(),t=j?.choices?.[0]?.message?.content;if(t)return t;
+  }catch(e){if(e.name==="AbortError")throw e;last="ما گدرت أوصل للخادم، شوف النت مالتك."}
+ }
+ throw new Error(last||"ما وصلني جواب، عيدها.");
+}
+const strip=h=>{const d=document.createElement("div");d.innerHTML=h;return d.textContent};
+function keywords(t){const stop=new Set("شنو شو ليش شلون وين منو شگد شكد اريد أريد تريد اكو ماكو هسه اليوم آخر اخر احدث أحدث اخبار أخبار خبر عن على من في الى إلى هل ما هو هي هاي هذا هذي گلي قلي احچيلي اشرحلي ابحث دورلي شكو ماكو بس".split(" "));return t.replace(/[؟?!.,،:]/g," ").split(/\s+/).filter(w=>w.length>2&&!stop.has(w)).slice(0,5).join(" ")}
+async function gather(qs,signal){
+ const kw=keywords(qs)||qs,src=[],ctx=[];
+ const jobs=[
+  fetch(`/.netlify/functions/news?q=${encodeURIComponent(kw)}`,{signal}).then(r=>{if(!r.ok)throw 0;return r.json()}).then(j=>(j.items||[]).slice(0,6).forEach(a=>{ctx.push(`- خبر (${a.date} · ${a.source}): ${a.title}`);if(String(a.url).startsWith("https://"))src.push({t:a.title,u:a.url})})).catch(()=>
+  fetch(`https://api.gdeltproject.org/api/v2/doc/doc?query=${encodeURIComponent(kw)}%20sourcelang:arabic&mode=artlist&maxrecords=8&format=json&sort=datedesc&timespan=14d`,{signal}).then(r=>r.json()).then(j=>(j.articles||[]).slice(0,6).forEach(a=>{ctx.push(`- خبر (${(a.seendate||"").slice(0,8)} · ${a.domain}): ${a.title}`);if(String(a.url).startsWith("https://"))src.push({t:a.title,u:a.url})}))),
+  fetch(`https://ar.wikipedia.org/w/api.php?action=query&list=search&srsearch=${encodeURIComponent(kw)}&format=json&origin=*&srlimit=3&utf8=1`,{signal}).then(r=>r.json()).then(j=>(j.query?.search||[]).forEach(w=>{ctx.push(`- ويكيبيديا «${w.title}»: ${strip(w.snippet)}`);src.push({t:"ويكيبيديا: "+w.title,u:"https://ar.wikipedia.org/wiki/"+encodeURIComponent(w.title.replace(/ /g,"_"))})}))
+ ];
+ await Promise.allSettled(jobs);
+ return {ctx:ctx.join("\n"),src:src.slice(0,6)};
+}
+async function searchAnswer(h,sys,signal,onStage){
+ const key=keyI.value.trim()||SITE_KEY;
+ if(key){
+  onStage("دا يدور بالنت…");
+  for(const mm of ["gemini-search","perplexity-fast"]){
+   try{
+    const r=await fetch("https://gen.pollinations.ai/v1/chat/completions",{method:"POST",signal,headers:{"Content-Type":"application/json",Authorization:"Bearer "+key},body:JSON.stringify({model:mm,messages:[{role:"system",content:sys+"\nابحث بالنت وجيب أحدث المعلومات، واذكر التاريخ لمن تحچي عن خبر."},...h]})});
+    if(!r.ok)continue;const j=await r.json(),t=j?.choices?.[0]?.message?.content;
+    const cites=(j.citations||j.choices?.[0]?.message?.citations||[]).filter(u=>typeof u==="string"&&u.startsWith("https://")).slice(0,6).map(u=>({t:new URL(u).hostname.replace(/^www\./,""),u}));
+    if(t)return{text:t,src:cites};
+   }catch(e){if(e.name==="AbortError")throw e}
+  }
+ }
+ onStage("دا يجمع آخر الأخبار…");
+ const g=await gather(h.at(-1).content.replace(TAIL,""),signal);
+ const sys2=sys+(g.ctx?`\n\nهاي معلومات حديثة جبتها هسه من النت (أخبار آخر أسبوعين وويكيبيديا). اعتمد عليها بجوابك، وگول تاريخ الخبر، ولا تخترع شي مو موجود بيها. إذا ما تكفي گول بصراحة إنو ما لگيت تفاصيل كافية:\n${g.ctx}`:"\n\nحاولت أدور بالنت بس ما لگيت نتائج. گول للمستخدم بصراحة إنو ما لگيت أخبار حديثة عن هالموضوع، ولا تخترع.");
+ onStage("دا يكتب…");
+ return {text:await freeEngine(h,sys2,signal,model.pm),src:g.src};
+}
+async function answer(ms,onText,signal,web,onStage){
+ const sys=SYS+"\nتاريخ اليوم: "+today()+". إذا سألوك عن شي يصير هسه وما عندك معلومات حديثة گول بصراحة إنو معلوماتك ممكن تكون قديمة.\n"+model.extra;
+ const h=ms.filter(m=>!m.img).slice(-12).map((m,i,a)=>({role:m.role,content:i===a.length-1&&m.role==="user"?m.content+TAIL:m.content}));
+ if(sample){
+  const r=await sample([{role:"user",content:sys+(web?"\n\nملاحظة: هسه انت بوضع المعاينة وما تگدر تدور بالنت. إذا السؤال عن أخبار أو أسعار أو شي يصير هسه، گول بصراحة بالعراقي إنو البحث بالنت يشتغل بعد ما ينرفع الموقع، ولا تعطي أخبار قديمة كأنها جديدة.":"")+"\n\n---\nالسالفة لحد هسه:\n"+h.map(m=>(m.role==="user"?"المستخدم: ":"نهرين: ")+m.content).join("\n\n")+"\n\nاكتب رد نهرين الجاي بس (باللهجة العراقية):"}],{onText:({text})=>onText(text),signal,cache:false,modelTier:model.tier});
+  return {text:r.text,src:[]};
+ }
+ if(web)return searchAnswer(h,sys,signal,onStage);
+ return {text:await freeEngine(h,sys,signal,model.pm),src:[]};
+}
+
+/* ---------- الإرسال ---------- */
+function setBusy(b){busy=b;sendB.disabled=!b&&!q.value.trim();sendB.innerHTML=b?ic("stop",18):ic("up",18,2.4);sendB.setAttribute("aria-label",b?"وگف":"دز")}
+function ensureConv(first){let c=conv();if(!c){c={id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),title:first.slice(0,42),ts:Date.now(),msgs:[]};convs.unshift(c);cur=c.id}return c}
+async function run(c){
+ const d=aiShell();d.querySelector(".who").textContent=model.name;const tx=d.querySelector(".tx");
+ tx.innerHTML='<span class="think"><i></i>دا يفكر…</span>';down();
+ ctrl=new AbortController();setBusy(true);
+ try{
+  const web=webMode||NEWSY.test(c.msgs.at(-1)?.content||"");
+  if(web)d.querySelector(".who").textContent=model.name+" · بحث بالنت";
+  const r=await answer(c.msgs,t=>{tx.innerHTML=md(t);tx.lastElementChild?.classList.add("cur");down()},ctrl.signal,web,st=>{tx.innerHTML=`<span class="think"><i></i>${st}</span>`});
+  c.msgs.push({role:"assistant",content:r.text,model:web?model.name+" · بحث بالنت":model.name,src:r.src});c.ts=Date.now();save();
+ }catch(e){
+  if(e.name!=="AbortError"&&e.code!=="aborted"){tx.classList.add("err");tx.textContent=e.code==="rate_limited"?"هواية طلبات ورا بعض، استريح دقيقة وارجع.":e.code==="not_granted"?"لازم توافق حتى أگدر أجاوبك بالمعاينة.":(e.message||"صار خلل، جرب مرة لخ.");ctrl=null;setBusy(false);return}
+ }
+ ctrl=null;setBusy(false);if(cur===c.id)renderAll();else renderSide();
+}
+async function draw(c,v){
+ const d=aiShell();d.querySelector(".who").textContent="رسم";const tx=d.querySelector(".tx");
+ tx.innerHTML='<span class="think"><i></i>دا يرسم…</span>';down();
+ if(sample){tx.textContent="الرسم يشتغل من ترفع الموقع على Netlify، هنا بالمعاينة الصور الخارجية ممنوعة.";return}
+ setBusy(true);let p=v;
+ try{p=await freeEngine([{role:"user",content:v}],"Translate the user's image description (Iraqi Arabic) into one short vivid English prompt for an image generator. Reply with the prompt only.",undefined,"openai")}catch{}
+ const url=`https://image.pollinations.ai/prompt/${encodeURIComponent(p.slice(0,400))}?width=1024&height=1024&nologo=true&seed=${Math.floor(Math.random()*1e6)}`;
+ const img=new Image();img.src=url;
+ img.onload=()=>{c.msgs.push({role:"assistant",content:v,img:url,model:"رسم"});save();setBusy(false);renderAll()};
+ img.onerror=()=>{tx.classList.add("err");tx.textContent="ما طلعت الصورة، جرب وصف ثاني أو عيدها بعد شوية.";setBusy(false)};
+}
+function send(){
+ if(busy){ctrl?.abort();return}
+ const t=q.value.trim();if(!t)return;q.value="";fit();
+ const c=ensureConv(t);c.msgs.push({role:"user",content:t});c.ts=Date.now();save();renderAll();
+ if(drawMode){toggleDraw(false);draw(c,t)}else run(c);
+}
+function regen(){const c=conv();if(busy||!c)return;if(c.msgs.at(-1)?.role==="assistant")c.msgs.pop();save();renderAll();run(c)}
+function fit(){q.style.height="auto";q.style.height=Math.min(q.scrollHeight,200)+"px";if(!busy)sendB.disabled=!q.value.trim()}
+q.addEventListener("input",fit);
+q.addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey&&!e.isComposing&&matchMedia("(hover:hover)").matches){e.preventDefault();send()}});
+$("#askF").addEventListener("submit",e=>{e.preventDefault();send()});
+function toggleDraw(on){drawMode=on;drawT.setAttribute("aria-pressed",on);q.placeholder=on?"اوصف الصورة اللي ببالك…":"اسأل نهرين أي شي…"}
+drawT.onclick=()=>{toggleDraw(!drawMode);if(drawMode)setWeb(false);q.focus()};
+let webMode=false;const webT=$("#webT");
+function setWeb(on){webMode=on;webT.setAttribute("aria-pressed",on)}
+webT.onclick=()=>{setWeb(!webMode);if(webMode)toggleDraw(false);q.focus()};
+document.addEventListener("keydown",e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="k"&&!views.chat.hidden){e.preventDefault();newChat()}});
+
+/* ---------- الترحيب حسب الوكت ---------- */
+const hr=new Date().getHours();
+$("#greet").innerHTML=(hr<12?"صباح الخير،":hr<18?"هلا بيك،":"مساء النور،")+' <span class="grad">شنو ببالك؟</span>';
+
+/* ---------- الإعدادات ---------- */
+const dlg=$("#dlg");
+$("#setBtn").onclick=()=>{dlg.hidden=false;keyI.focus()};
+const closeD=()=>{store.set("nahrain.key",keyI.value.trim());dlg.hidden=true};
+$("#ok").onclick=closeD;dlg.onclick=e=>{if(e.target===dlg)closeD()};
+document.addEventListener("keydown",e=>{if(e.key==="Escape"){if(!dlg.hidden)closeD();menu.hidden=true;closeSide()}});
+$("#clr").onclick=()=>{convs=[];cur=null;save();renderAll();closeD()};
+
+/* ---------- التشغيل ---------- */
+paintMenu();route();
+if(window.claude?.use){claude.use("sample").then(s=>{if(s){sample=s;$("#note").textContent="معاينة · بعد الرفع يشتغل مجاناً على Pollinations"}})}
+}
+</script>
+</body>
+</html>
