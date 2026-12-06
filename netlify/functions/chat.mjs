@@ -37,19 +37,30 @@ async function gemini(key, system, messages, web) {
   }
   throw new Error(errs.join(" | "));
 }
-async function geminiOne(key, GEMINI_MODEL, system, messages, web) {
+// تقليل وقت "التفكير" حتى يجاوب أسرع
+const noThink = new Set(); // موديلات رفضت إعداد التفكير
+function gBody(model, system, messages, web) {
   const body = {
     systemInstruction: { parts: [{ text: system }] },
     contents: messages.map((m) => ({ role: m.role === "assistant" ? "model" : "user", parts: [{ text: String(m.content) }] })),
     generationConfig: { temperature: 0.8, maxOutputTokens: 2048 },
   };
+  if (!noThink.has(model)) body.generationConfig.thinkingConfig = /gemini-2\./.test(model) ? { thinkingBudget: 0 } : { thinkingLevel: "minimal" };
   if (web) body.tools = [{ google_search: {} }];
-  const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json", "x-goog-api-key": key },
-    body: JSON.stringify(body),
-  });
-  if (!r.ok) throw new Error(`gemini ${GEMINI_MODEL} ${r.status}: ${(await r.text()).slice(0, 160)}`);
+  return body;
+}
+async function gFetch(key, model, system, messages, web, stream) {
+  const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:${stream ? "streamGenerateContent?alt=sse" : "generateContent"}`;
+  const go = () => fetch(url, { method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": key }, body: JSON.stringify(gBody(model, system, messages, web)) });
+  let r = await go();
+  if (r.status === 400 && !noThink.has(model)) { noThink.add(model); r = await go(); }
+  if (!r.ok) throw new Error(`gemini ${model} ${r.status}: ${(await r.text()).slice(0, 160)}`);
+  return r;
+}
+const srcOf = (c) => (c?.groundingMetadata?.groundingChunks || [])
+  .map((g) => g.web).filter((w) => w?.uri?.startsWith("https://")).map((w) => ({ t: w.title || "مصدر", u: w.uri }));
+async function geminiOne(key, GEMINI_MODEL, system, messages, web) {
+  const r = await gFetch(key, GEMINI_MODEL, system, messages, web, false);
   const j = await r.json();
   const c = j.candidates?.[0];
   const text = (c?.content?.parts || []).map((p) => p.text || "").join("").trim();
@@ -58,6 +69,46 @@ async function geminiOne(key, GEMINI_MODEL, system, messages, web) {
     .map((g) => g.web).filter((w) => w?.uri?.startsWith("https://"))
     .slice(0, 6).map((w) => ({ t: w.title || "مصدر", u: w.uri }));
   return { text, sources, engine: "gemini:" + GEMINI_MODEL };
+}
+
+// بث الجواب كلمة كلمة: نص عادي، وبالآخر سطر خاص بيه المصادر
+async function geminiStream(key, system, messages, web) {
+  const errs = [];
+  for (const model of await pickGemini(key)) {
+    let r;
+    try { r = await gFetch(key, model, system, messages, web, true); } catch (e) { errs.push(e.message); continue; }
+    if (geminiModels && geminiModels[0] !== model) geminiModels = [model, ...geminiModels.filter((m) => m !== model)];
+    const enc = new TextEncoder(), dec = new TextDecoder();
+    const reader = r.body.getReader();
+    const out = new ReadableStream({
+      async start(ctrl) {
+        let buf = "", sources = [], any = false;
+        try {
+          for (;;) {
+            const { done, value } = await reader.read();
+            if (done) break;
+            buf += dec.decode(value, { stream: true });
+            let i;
+            while ((i = buf.indexOf("\n")) >= 0) {
+              const line = buf.slice(0, i).trim(); buf = buf.slice(i + 1);
+              if (!line.startsWith("data:")) continue;
+              try {
+                const c = JSON.parse(line.slice(5)).candidates?.[0];
+                const t = (c?.content?.parts || []).filter((p) => !p.thought).map((p) => p.text || "").join("");
+                if (t) { any = true; ctrl.enqueue(enc.encode(t)); }
+                const s = srcOf(c); if (s.length) sources = s;
+              } catch {}
+            }
+          }
+        } catch {}
+        if (!any) ctrl.enqueue(enc.encode("ما وصلني جواب، عيدها."));
+        ctrl.enqueue(enc.encode("\n\u0000" + JSON.stringify(sources.slice(0, 6))));
+        ctrl.close();
+      },
+    });
+    return new Response(out, { headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-cache", "X-Engine": "gemini:" + model } });
+  }
+  throw new Error(errs.join(" | "));
 }
 
 async function groq(key, system, messages, web) {
@@ -95,6 +146,10 @@ export default async (req) => {
     .map((m) => ({ role: m.role, content: String(m.content).slice(0, 8000) }));
   if (!messages.length) return json({ error: "bad_request" }, 400);
   const web = !!p.web;
+  if (p.stream && G) {
+    try { return await geminiStream(G, system, messages, web); } catch {}
+    if (web) { try { return await geminiStream(G, system, messages, false); } catch {} }
+  }
   const tries = [];
   if (G) { tries.push(() => gemini(G, system, messages, web)); if (web) tries.push(() => gemini(G, system, messages, false)); }
   if (Q) { tries.push(() => groq(Q, system, messages, web)); if (web) tries.push(() => groq(Q, system, messages, false)); }
