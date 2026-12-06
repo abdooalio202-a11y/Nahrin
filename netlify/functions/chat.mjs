@@ -121,6 +121,25 @@ async function geminiOne(key, GEMINI_MODEL, system, messages, web) {
   return { text, sources, engine: "gemini:" + GEMINI_MODEL };
 }
 
+// بحث مثل ChatGPT: Tavily يجيب صفحات حقيقية، وGroq يكتب جواب مرتب بيه أرقام المصادر [1] [2]
+async function tavilyAnswer(T, Q, system, messages, query) {
+  const r = await tfetch("https://api.tavily.com/search", {
+    method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + T },
+    body: JSON.stringify({ query: String(query).slice(0, 380), search_depth: "basic", max_results: 6, include_answer: false, include_raw_content: false }),
+  }, 7000);
+  if (!r.ok) throw new Error("tavily " + r.status);
+  const res = ((await r.json()).results || []).filter((x) => String(x.url).startsWith("https://")).slice(0, 6);
+  if (!res.length) throw new Error("tavily empty");
+  const ctx = res.map((x, i) => `[${i + 1}] ${x.title}\n${x.published_date ? "التاريخ: " + x.published_date + "\n" : ""}${String(x.content || "").slice(0, 900)}`).join("\n\n");
+  const sys = system + `\n\n## نتائج البحث (هسه من النت)\n${ctx}\n\n## شلون تكتب الجواب
+- اعتمد على نتائج البحث بس. لا تكتب اسم أو تاريخ أو رقم أو منصب مو موجود بيها.
+- بعد كل معلومة حط رقم مصدرها بين قوسين مربعين، مثل [1] أو [2][3].
+- الترتيب: سطر أو سطرين جواب مباشر، بعدين نقاط مرقمة، كل نقطة تبدي بالتاريخ أو العنوان بالعريض (**...**)، وبالآخر **الخلاصة:** بسطر أو سطرين.
+- إذا النتائج ما تجاوب السؤال گول بصراحة.`;
+  const d = await groq(Q, sys, messages, false);
+  return { text: d.text, sources: res.map((x) => ({ t: x.title || new URL(x.url).hostname, u: x.url })) };
+}
+
 // بحث حقيقي بالنت عن طريق groq/compound (مجاني): يرجع الجواب ويا روابط المصادر
 async function groqWeb(key, system, messages) {
   const r = await tfetch("https://api.groq.com/openai/v1/chat/completions", {
@@ -229,6 +248,7 @@ async function groqStream(key, system, messages) {
 const IRAQI_EDITOR = `انت محرر لهجة عراقية. وظيفتك: تعيد كتابة النص اللي يجيك باللهجة العراقية البغدادية المحكية البحتة، مثل ما يحچي شاب بغدادي ويا صديقه.
 - حافظ على نفس المعنى والمعلومات والأرقام والأسماء والروابط والترتيب والنقاط والكلمات العريضة (**...**). لا تضيف ولا تحذف معلومات.
 - لا تكتب أي مقدمة أو تعليق. اكتب النص المعدّل بس.
+- خلي أرقام المصادر مثل [1] و[2] بنفس مكانها بالضبط.
 - حوّل كل فصحى: سوف←راح، لا يوجد←ماكو، يوجد←اكو، يمكنك←تگدر، يجب←لازم، لماذا←ليش، ماذا←شنو، كيف←شلون، الذي/التي←اللي، الآن←هسه، جداً←كلش، كثير←هواية، قليل←شوية، هذه←هاي، هؤلاء←ذولة، أريد←أريد، لكن←بس، أيضاً←هم، حسناً←زين، غداً←باچر، أمس←البارحة، متى←شوكت، كم←شگد، أين←وين، من (للسؤال)←منو، هل←(احذفها)، ليس←مو، أنا←آني، نحن←إحنا، أنتم←إنتو، هم←همه، مع←ويّا، لدي←عندي، أعطني←انطيني، انظر←شوف، اذهب←روح، تعال←تعال، أصبح←صار، يقول←يگول، قال←گال.
 - استعمل گ وچ: گال، يگدر، باچر، چان، هيچ.
 - إذا النص بيه شي رسمي طلبه المستخدم (كتاب رسمي أو رسالة رسمية)، خلي الكتاب نفسه مثل ما هو، وعدّل بس الكلام اللي حواليه.
@@ -344,7 +364,7 @@ async function describe(p, G, Q) {
 export default async (req) => {
   const G = process.env.GEMINI_API_KEY, Q = process.env.GROQ_API_KEY;
   if (req.method === "GET") {
-    const info = { ready: !!(G || Q), gemini: !!G, groq: !!Q };
+    const info = { ready: !!(G || Q), gemini: !!G, groq: !!Q, tavily: !!process.env.TAVILY_API_KEY };
     // افتح الرابط ويا ?test=1 حتى تجرب رسالة حقيقية وتشوف شنو يرد
     if (new URL(req.url).searchParams.get("test") === "vision") {
       const t0 = Date.now();
@@ -353,7 +373,7 @@ export default async (req) => {
     }
     if (new URL(req.url).searchParams.get("test")) {
       const msg = [{ role: "user", content: "گول هلا بجملة وحدة بالعراقي" }];
-      info.v = 12; info.gemini_down = geminiDown();
+      info.v = 13; info.gemini_down = geminiDown();
       const cap = (pr, ms) => Promise.race([pr, new Promise((_, no) => setTimeout(() => no(new Error("أبطأ من " + ms + "ms")), ms))]);
       const t = async (name, fn) => { const t0 = Date.now(); try { const r = await cap(fn(), 7000); info[name] = `${r.engine} ✓ ${Date.now() - t0}ms ${r.text.slice(0, 40)}`; } catch (e) { info[name] = `✗ ${Date.now() - t0}ms ${String(e.message).slice(0, 200)}`; } };
       await Promise.all([
@@ -374,6 +394,8 @@ export default async (req) => {
   if (!messages.length) return json({ error: "bad_request" }, 400);
   const web = !!p.web;
   if (p.stream) {
+    const T = process.env.TAVILY_API_KEY;
+    if (web && Q && T) { try { const w = await tavilyAnswer(T, Q, system, messages, p.query || messages.at(-1).content); return await iraqiStream(Q, w.text, w.sources); } catch {} }
     if (web && Q) { try { const w = await groqWeb(Q, system, messages); return await iraqiStream(Q, w.text, w.sources); } catch {} }
     // سباق: Gemini (عراقيّه أحسن) ياخذ سبق ثانيتين ونص، وإذا تأخر يدخل Groq، والأسرع يجاوب
     const wait = (ms) => new Promise((ok) => setTimeout(() => ok(null), ms));
