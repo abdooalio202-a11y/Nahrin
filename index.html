@@ -306,6 +306,17 @@ a{color:inherit}
 .tool{display:flex;align-items:center;gap:7px;height:38px;padding:0 13px;border:1px solid var(--line2);border-radius:999px;background:none;cursor:pointer;font-size:14px;color:var(--mute);transition:all .2s}
 .tool:hover{color:var(--ink);background:var(--line)}
 .tool[aria-pressed=true]{background:rgba(240,201,135,.14);border-color:rgba(240,201,135,.45);color:var(--s)}
+.tool.ic{width:38px;padding:0;justify-content:center}
+.att{display:flex;gap:8px;padding:2px 4px 8px;flex-wrap:wrap}
+.att[hidden]{display:none}
+.fchip{display:flex;align-items:center;gap:10px;max-width:100%;padding:6px 6px 6px 12px;border-radius:14px;background:var(--p3);border:1px solid var(--line2);font-size:14px}
+.fchip img{width:46px;height:46px;border-radius:10px;object-fit:cover;flex:none}
+.fchip .fi{width:46px;height:46px;border-radius:10px;flex:none;display:grid;place-items:center;background:rgba(60,207,185,.12);color:var(--t);font:600 12px Alexandria}
+.fchip span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:200px}
+.fchip button{width:30px;height:30px;border:0;border-radius:50%;background:rgba(255,255,255,.08);cursor:pointer;color:var(--ink);flex:none}
+.u2 .ua{display:block;margin:-2px 0 6px}
+.u2 .ua img{display:block;max-width:220px;max-height:220px;border-radius:14px}
+.u2 .ua .fchip{background:rgba(0,0,0,.2)}
 .send{margin-inline-start:auto;width:42px;height:42px;border:0;border-radius:50%;background:var(--ink);color:#061010;cursor:pointer;display:grid;place-items:center;transition:transform .15s,opacity .2s}
 .send:not(:disabled):hover{transform:scale(1.06)}
 .send:disabled{opacity:.2;cursor:default}
@@ -313,8 +324,11 @@ a{color:inherit}
 </style>
  <div class="dock">
   <form class="ask" id="askF"><div class="in">
+   <div class="att" id="attP" hidden></div>
    <textarea id="q" rows="1" placeholder="اسأل نهرين أي شي…" aria-label="رسالتك"></textarea>
    <div class="row">
+    <button type="button" class="tool ic" id="attB" aria-label="ارفع صورة أو ملف" title="ارفع صورة أو ملف"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5l-8.6 8.6a5.5 5.5 0 01-7.8-7.8l8.6-8.6a3.7 3.7 0 015.2 5.2l-8.6 8.6a1.8 1.8 0 01-2.6-2.6l7.9-7.9"/></svg></button>
+    <input type="file" id="attI" accept="image/*,application/pdf,.pdf,.txt,.md,.csv,.json,text/plain" hidden>
     <button type="button" class="tool" id="drawT" aria-pressed="false"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="2"/><path d="M21 15l-5-5L5 21"/></svg>ارسم صورة</button>
     <button type="button" class="tool" id="webT" aria-pressed="false"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg>بحث بالنت</button>
     <button class="send" id="sendB" aria-label="دز" disabled></button>
@@ -470,7 +484,7 @@ function paintAI(d,m,last){
 }
 function renderChat(){
  const c=conv(),ms=c?c.msgs:[];log.innerHTML="";
- ms.forEach((m,i)=>{if(m.role==="user"){const d=document.createElement("div");d.className="msg u2";d.textContent=m.content;log.appendChild(d)}else paintAI(aiShell(),m,i===ms.length-1)});
+ ms.forEach((m,i)=>{if(m.role==="user"){const d=document.createElement("div");d.className="msg u2";if(m.att){const a=document.createElement("span");a.className="ua";a.innerHTML=attHTML(m.att,false);d.appendChild(a)}d.appendChild(document.createTextNode(m.content));log.appendChild(d)}else paintAI(aiShell(),m,i===ms.length-1)});
  main.classList.toggle("has",ms.length>0);down();
 }
 function renderSide(){
@@ -553,7 +567,7 @@ async function searchAnswer(h,sys,signal,onStage){
   }
  }
  onStage("دا يجمع آخر الأخبار…");
- const g=await gather(h.at(-1).content.replace(TAIL,""),signal);
+ const g=await gather(h.at(-1).q||h.at(-1).content.replace(TAIL,"").slice(0,300),signal);
  const sys2=sys+(g.ctx?`\n\nهاي معلومات حديثة جبتها هسه من النت (أخبار آخر أسبوعين وويكيبيديا). اعتمد عليها بجوابك، وگول تاريخ الخبر، ولا تخترع شي مو موجود بيها. إذا ما تكفي گول بصراحة إنو ما لگيت تفاصيل كافية:\n${g.ctx}`:"\n\nحاولت أدور بالنت بس ما لگيت نتائج. گول للمستخدم بصراحة إنو ما لگيت أخبار حديثة عن هالموضوع، ولا تخترع.");
  onStage("دا يكتب…");
  const recent=h.slice(-4);
@@ -588,14 +602,18 @@ async function serverChat(h,sys,web,signal,onText){
 }
 async function answer(ms,onText,signal,web,onStage){
  const sys=SYS+"\nتاريخ اليوم: "+today()+". إذا سألوك عن شي يصير هسه وما عندك معلومات حديثة گول بصراحة إنو معلوماتك ممكن تكون قديمة.\n"+model.extra;
- const h=ms.filter(m=>!m.img).slice(-12).map((m,i,a)=>({role:m.role,content:i===a.length-1&&m.role==="user"?m.content+TAIL:m.content}));
+ const h=ms.filter(m=>!m.img).slice(-12).map((m,i,a)=>{let c=m.content;
+  if(m.att&&m.desc)c+=`\n\n[المستخدم رفع ${m.att.kind==="pdf"?"ملف PDF":"صورة"} اسمه «${m.att.name}». هذا اللي بيه:\n${m.desc}]`;
+  if(m.att&&m.ftext)c+=`\n\n[محتوى الملف «${m.att.name}»:\n${i>=a.length-3?m.ftext:m.ftext.slice(0,1500)}]`;
+  return {role:m.role,content:i===a.length-1&&m.role==="user"?c+TAIL:c}});
+ const lastQ=ms.at(-1)?.q;
  if(sample){
   const r=await sample([{role:"user",content:sys+(web?"\n\nملاحظة: هسه انت بوضع المعاينة وما تگدر تدور بالنت. إذا السؤال عن أخبار أو أسعار أو شي يصير هسه، گول بصراحة بالعراقي إنو البحث بالنت يشتغل بعد ما ينرفع الموقع، ولا تعطي أخبار قديمة كأنها جديدة.":"")+"\n\n---\nالسالفة لحد هسه:\n"+h.map(m=>(m.role==="user"?"المستخدم: ":"نهرين: ")+m.content).join("\n\n")+"\n\nاكتب رد نهرين الجاي بس (باللهجة العراقية):"}],{onText:({text})=>onText(text),signal,cache:false,modelTier:model.tier});
   return {text:r.text,src:[]};
  }
  if(!serverOff){
   let sys2=sys,g={src:[]};
-  if(web){onStage("دا يدور بالنت…");try{g=await gather(h.at(-1).content.replace(TAIL,""),signal)}catch(e){if(e.name==="AbortError")throw e}
+  if(web){onStage("دا يدور بالنت…");try{g=await gather(lastQ||ms.at(-1).content,signal)}catch(e){if(e.name==="AbortError")throw e}
    sys2+=`\n\nابحث بالنت وجيب أحدث المعلومات، واذكر تاريخ الخبر. قاعدة صارمة: لا تكتب أي اسم أو تاريخ أو رقم أو منصب إلا إذا لگيته بنتائج البحث أو بالمعلومات اللي جوه. إذا ما لگيت معلومة أكيدة گول بصراحة "ما لگيت معلومات أكيدة عن هالشي". معلوماتك القديمة ممكن تكون غلط، فلا تعتمد عليها بالأسماء والأحداث.`+(g.ctx?`\nهاي معلومات حديثة جبتها هسه من النت:\n${g.ctx}`:"")}
   const r=await serverChat(h,sys2,web,signal,onText);
   if(r){const seen=new Set(),src=[...r.src,...g.src].filter(x=>!seen.has(x.u)&&seen.add(x.u)).slice(0,7);return {text:r.text,src}}
@@ -612,13 +630,20 @@ async function run(c){
  tx.innerHTML='<span class="think"><i></i>دا يفكر…</span>';down();
  ctrl=new AbortController();setBusy(true);
  try{
-  const web=webMode||NEWSY.test(c.msgs.at(-1)?.content||"");
+  const lu=c.msgs.at(-1);
+  if(lu?.att&&lu.att.kind!=="text"&&!lu.desc){
+   const data=attData.get(lu);
+   if(data){tx.innerHTML=`<span class="think"><i></i>${lu.att.kind==="pdf"?"دا يقرا الملف…":"دا يشوف الصورة…"}</span>`;
+    const dz=await describeFile(data,lu.content,ctrl.signal);
+    const m=dz.match(/QUERY:\s*(.+)\s*$/i);lu.q=m?m[1].trim().slice(0,120):"";lu.desc=dz.replace(/QUERY:.*$/is,"").trim().slice(0,4000);save()}
+  }
+  const web=webMode||NEWSY.test(lu?.content||"")||!!(lu?.att&&lu.att.kind!=="text");
   if(web)d.querySelector(".who").textContent=model.name+" · بحث بالنت";
   stageCb=st=>{if(!tx.querySelector(".cur"))tx.innerHTML=`<span class="think"><i></i>${st}</span>`};
   const r=await answer(c.msgs,t=>{tx.innerHTML=md(t);tx.lastElementChild?.classList.add("cur");down()},ctrl.signal,web,st=>{tx.innerHTML=`<span class="think"><i></i>${st}</span>`});
   c.msgs.push({role:"assistant",content:r.text,model:web?model.name+" · بحث بالنت":model.name,src:r.src});c.ts=Date.now();save();
  }catch(e){
-  if(e.name!=="AbortError"&&e.code!=="aborted"){const lu=c.msgs.at(-1);if(lu?.role==="user"){c.msgs.pop();if(!c.msgs.length)convs=convs.filter(x=>x!==c);save();renderSide();if(!q.value){q.value=lu.content;fit()}}tx.classList.add("err");tx.textContent=e.code==="rate_limited"?"هواية طلبات ورا بعض، استريح دقيقة وارجع.":e.code==="not_granted"?"لازم توافق حتى أگدر أجاوبك بالمعاينة.":(e.message||"صار خلل، جرب مرة لخ.");ctrl=null;setBusy(false);return}
+  if(e.name!=="AbortError"&&e.code!=="aborted"){const lu=c.msgs.at(-1);if(lu?.role==="user"){c.msgs.pop();if(!c.msgs.length)convs=convs.filter(x=>x!==c);save();renderSide();if(!q.value){q.value=lu.content;fit()}const ad=attData.get(lu);if(ad&&!pending)setPending(ad);else if(lu.att?.kind==="text"&&!pending)setPending({kind:"text",name:lu.att.name,text:lu.ftext})}tx.classList.add("err");tx.textContent=e.code==="rate_limited"?"هواية طلبات ورا بعض، استريح دقيقة وارجع.":e.code==="not_granted"?"لازم توافق حتى أگدر أجاوبك بالمعاينة.":(e.message||"صار خلل، جرب مرة لخ.");ctrl=null;setBusy(false);return}
  }
  ctrl=null;setBusy(false);if(cur===c.id)renderAll();else renderSide();
 }
@@ -637,12 +662,58 @@ async function draw(c,v){
 }
 function send(){
  if(busy){ctrl?.abort();return}
- const t=q.value.trim();if(!t)return;q.value="";fit();
- const c=ensureConv(t);c.msgs.push({role:"user",content:t});c.ts=Date.now();save();renderAll();
+ const pa=pending;let t=q.value.trim();
+ if(!t&&pa)t=pa.kind==="image"?"شنو هاي الصورة؟ احچيلي عنها بالتفصيل":"لخصلي هذا الملف واحچيلي عنه";
+ if(!t)return;q.value="";
+ const c=ensureConv(t),m={role:"user",content:t};
+ if(pa){m.att={kind:pa.kind,name:pa.name,thumb:pa.thumb||""};if(pa.kind==="text")m.ftext=pa.text;else attData.set(m,pa);setPending(null)}
+ if(drawMode&&pa)toggleDraw(false);
+ fit();c.msgs.push(m);c.ts=Date.now();save();renderAll();
  if(drawMode){toggleDraw(false);draw(c,t)}else run(c);
 }
 function regen(){const c=conv();if(busy||!c)return;if(c.msgs.at(-1)?.role==="assistant")c.msgs.pop();save();renderAll();run(c)}
-function fit(){q.style.height="auto";q.style.height=Math.min(q.scrollHeight,200)+"px";if(!busy)sendB.disabled=!q.value.trim()}
+function fit(){q.style.height="auto";q.style.height=Math.min(q.scrollHeight,200)+"px";if(!busy)sendB.disabled=!q.value.trim()&&!pending}
+/* ---------- الإرفاق: صور وملفات ---------- */
+let pending=null;const attData=new WeakMap(),attP=$("#attP"),attI=$("#attI");
+function attHTML(a,removable){
+ if(!removable&&a.kind==="image"&&a.thumb)return `<img src="${esc(a.thumb)}" alt="${esc(a.name)}">`;
+ const ico=a.kind==="image"&&a.thumb?`<img src="${esc(a.thumb)}" alt="">`:`<span class="fi">${a.kind==="pdf"?"PDF":"TXT"}</span>`;
+ return `<span class="fchip">${ico}<span>${esc(a.name)}</span>${removable?'<button type="button" id="attX" aria-label="شيل المرفق">✕</button>':""}</span>`;
+}
+function setPending(p){pending=p;attP.hidden=!p;attP.innerHTML=p?attHTML(p,true):"";if(p)$("#attX").onclick=()=>setPending(null);fit()}
+const readAs=(f,how)=>new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=()=>no(r.error);r[how](f)});
+async function shrink(file,max,qual){
+ const url=URL.createObjectURL(file);
+ try{const img=await new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=no;i.src=url});
+  const k=Math.min(1,max/Math.max(img.naturalWidth,img.naturalHeight)),cv=document.createElement("canvas");
+  cv.width=Math.round(img.naturalWidth*k);cv.height=Math.round(img.naturalHeight*k);cv.getContext("2d").drawImage(img,0,0,cv.width,cv.height);
+  return cv.toDataURL("image/jpeg",qual)}finally{URL.revokeObjectURL(url)}
+}
+$("#attB").onclick=()=>attI.click();
+attI.onchange=async()=>{
+ const f=attI.files?.[0];attI.value="";if(!f)return;
+ const name=f.name||"ملف";
+ try{
+  if(f.type.startsWith("image/")){const big=await shrink(f,1280,.82),thumb=await shrink(f,240,.7);setPending({kind:"image",name,mime:"image/jpeg",data:big.split(",")[1],thumb})}
+  else if(f.type==="application/pdf"||/\.pdf$/i.test(name)){if(f.size>3.5e6){flash("ملف الـ PDF كبير، لازم يكون أقل من 3.5 ميگا.");return}const u=await readAs(f,"readAsDataURL");setPending({kind:"pdf",name,mime:"application/pdf",data:String(u).split(",")[1]})}
+  else if(f.type.startsWith("text/")||/\.(txt|md|csv|json)$/i.test(name)){const t=await readAs(f,"readAsText");setPending({kind:"text",name,text:String(t).slice(0,12000)})}
+  else flash("هذا النوع ما مدعوم. ارفع صورة، أو PDF، أو ملف نصي.");
+ }catch{flash("ما گدرت أفتح الملف، جرب ملف ثاني.")}
+ q.focus();
+};
+function flash(t){attP.hidden=false;attP.innerHTML=`<span class="fchip"><span style="max-width:none;white-space:normal">${esc(t)}</span></span>`;setTimeout(()=>{if(!pending)setPending(null)},3500)}
+async function describeFile(p,question,signal){
+ if(sample){
+  const lim=await sample.limits?.().catch(()=>null);
+  if(p.kind==="image"&&lim?.images){const blob=await (await fetch("data:image/jpeg;base64,"+p.data)).blob();
+   const r=await sample("صف هاي الصورة بالتفصيل بالعربي، وانقل أي كتابة بيها حرفياً، ولا تحاول تعرف هوية أشخاص من وجوههم. بالسطر الأخير اكتب: QUERY: وعبارة بحث قصيرة مرتبطة بسؤال المستخدم: «"+question+"»",{images:[blob],signal,cache:false});return r.text}
+  throw new Error("قراءة الملفات تشتغل بعد ما ترفع الموقع على Netlify.");
+ }
+ const r=await fetch("/.netlify/functions/chat",{method:"POST",signal,headers:{"Content-Type":"application/json"},body:JSON.stringify({mode:"describe",file:{mime:p.mime,data:p.data},question})});
+ if(r.status===413)throw new Error("الملف كبير، جرب واحد أصغر.");
+ if(!r.ok)throw new Error("ما گدرت أقرا الملف هسه، جرب بعد شوية.");
+ const j=await r.json();if(!j.text)throw new Error("ما گدرت أقرا الملف هسه، جرب بعد شوية.");return j.text;
+}
 q.addEventListener("input",fit);
 q.addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey&&!e.isComposing&&matchMedia("(hover:hover)").matches){e.preventDefault();send()}});
 $("#askF").addEventListener("submit",e=>{e.preventDefault();send()});
