@@ -400,7 +400,7 @@ const TAIL="\n\n(جاوب باللهجة العراقية بس)";
 /* ضع هنا مفتاح Pollinations المجاني (pk_...) من enter.pollinations.ai حتى يشتغل البحث بالنت لكل الزوار */
 const SITE_KEY="";
 const today=()=>new Date().toLocaleDateString("ar-IQ",{weekday:"long",year:"numeric",month:"long",day:"numeric"});
-const NEWSY=/(اخبار|أخبار|خبر|آخر|اخر|احدث|أحدث|جديد|هسه|هاي الأيام|اليوم|البارحة|امس|أمس|سعر|اسعار|أسعار|الدولار|الذهب|نتيجة|مباراة|مباريات|طقس|الجو|انتخابات|الحكومة|رئيس|وزير|تحديث|اصدار|إصدار|\b20\d\d\b|news|latest|price)/i;
+const NEWSY=/(منو |من هو|من هي|شتعرف عن|شنو تعرف عن|احجيلي عن|احچيلي عن|حجيلي عن|اخبار|أخبار|خبر|آخر|اخر|احدث|أحدث|جديد|هسه|هاي الأيام|اليوم|البارحة|امس|أمس|سعر|اسعار|أسعار|الدولار|الذهب|نتيجة|مباراة|مباريات|طقس|الجو|انتخابات|الحكومة|رئيس|وزير|تحديث|اصدار|إصدار|\b20\d\d\b|news|latest|price)/i;
 const MODELS=[
  {id:"fast",name:"نهرين سريع",desc:"جواب فوري للسوالف الخفيفة",pm:"openai-fast",tier:"quick",ic:'<path d="M13 2L4 14h7l-1 8 9-12h-7z"/>',extra:"جاوب باختصار ووضوح."},
  {id:"smart",name:"نهرين ذكي",desc:"الأفضل للدراسة والكتابة والشرح",pm:"openai",tier:"default",ic:'<path d="M12 3l2.5 5.5L20 9l-4 4 1 6-5-3-5 3 1-6-4-4 5.5-.5z"/>',extra:"جاوب بتفصيل مرتب وبخطوات واضحة."},
@@ -536,7 +536,7 @@ async function gather(qs,signal){
  const addNews=list=>list.slice(0,7).forEach(a=>{a={...a,date:fd(a.date)};items.push(a);ctx.push(`- خبر (${a.date} · ${a.source}): ${a.title}`);if(String(a.url).startsWith("https://"))src.push({t:a.title,u:a.url})});
  try{const r=await fetch(`/.netlify/functions/news${kw?"?q="+encodeURIComponent(kw):""}`,{signal});if(r.ok)addNews((await r.json()).items||[])}catch(e){if(e.name==="AbortError")throw e}
  if(!ctx.length&&kw){try{const j=await (await fetch(`https://api.gdeltproject.org/api/v2/doc/doc?query=${encodeURIComponent(kw)}%20sourcelang:arabic&mode=artlist&maxrecords=8&format=json&sort=datedesc&timespan=14d`,{signal})).json();addNews((j.articles||[]).map(a=>({title:a.title,url:a.url,date:(a.seendate||"").slice(0,8),source:a.domain})))}catch(e){if(e.name==="AbortError")throw e}}
- if(ctx.length<3&&kw){try{const j=await (await fetch(`https://ar.wikipedia.org/w/api.php?action=query&list=search&srsearch=${encodeURIComponent(kw)}&format=json&origin=*&srlimit=2&utf8=1`,{signal})).json();(j.query?.search||[]).forEach(w=>{ctx.push(`- ويكيبيديا «${w.title}»: ${strip(w.snippet)}`);src.push({t:"ويكيبيديا: "+w.title,u:"https://ar.wikipedia.org/wiki/"+encodeURIComponent(w.title.replace(/ /g,"_"))})})}catch(e){if(e.name==="AbortError")throw e}}
+ if(kw){try{const j=await (await fetch(`https://ar.wikipedia.org/w/api.php?action=query&generator=search&gsrsearch=${encodeURIComponent(kw)}&gsrlimit=2&prop=extracts&exintro=1&explaintext=1&exchars=1500&format=json&origin=*&utf8=1`,{signal})).json();Object.values(j.query?.pages||{}).sort((a,b)=>a.index-b.index).forEach(w=>{if(!w.extract)return;ctx.push(`- ويكيبيديا «${w.title}»: ${w.extract.replace(/\s+/g," ")}`);src.push({t:"ويكيبيديا: "+w.title,u:"https://ar.wikipedia.org/wiki/"+encodeURIComponent(w.title.replace(/ /g,"_"))})})}catch(e){if(e.name==="AbortError")throw e}}
  return {ctx:ctx.join("\n"),src:src.slice(0,7),items};
 }
 async function searchAnswer(h,sys,signal,onStage){
@@ -596,7 +596,7 @@ async function answer(ms,onText,signal,web,onStage){
  if(!serverOff){
   let sys2=sys,g={src:[]};
   if(web){onStage("دا يدور بالنت…");try{g=await gather(h.at(-1).content.replace(TAIL,""),signal)}catch(e){if(e.name==="AbortError")throw e}
-   sys2+=`\n\nابحث بالنت وجيب أحدث المعلومات، واذكر تاريخ الخبر.`+(g.ctx?`\nهاي عناوين أخبار حديثة جبتها هسه، استفاد منها:\n${g.ctx}`:"")}
+   sys2+=`\n\nابحث بالنت وجيب أحدث المعلومات، واذكر تاريخ الخبر. قاعدة صارمة: لا تكتب أي اسم أو تاريخ أو رقم أو منصب إلا إذا لگيته بنتائج البحث أو بالمعلومات اللي جوه. إذا ما لگيت معلومة أكيدة گول بصراحة "ما لگيت معلومات أكيدة عن هالشي". معلوماتك القديمة ممكن تكون غلط، فلا تعتمد عليها بالأسماء والأحداث.`+(g.ctx?`\nهاي معلومات حديثة جبتها هسه من النت:\n${g.ctx}`:"")}
   const r=await serverChat(h,sys2,web,signal,onText);
   if(r){const seen=new Set(),src=[...r.src,...g.src].filter(x=>!seen.has(x.u)&&seen.add(x.u)).slice(0,7);return {text:r.text,src}}
  }
