@@ -29,7 +29,11 @@ const json = (o, status = 200) => new Response(JSON.stringify(o), { status, head
 async function gemini(key, system, messages, web) {
   const errs = [];
   for (const model of await pickGemini(key)) {
-    try { return await geminiOne(key, model, system, messages, web); } catch (e) { errs.push(e.message); }
+    try {
+      const r = await geminiOne(key, model, system, messages, web);
+      if (geminiModels && geminiModels[0] !== model) geminiModels = [model, ...geminiModels.filter((m) => m !== model)]; // نحفظ الموديل الشغال حتى يصير أول واحد
+      return r;
+    } catch (e) { errs.push(e.message); }
   }
   throw new Error(errs.join(" | "));
 }
