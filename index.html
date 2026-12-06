@@ -267,6 +267,8 @@ a{color:inherit}
 .tx img{display:block;width:100%;max-width:460px;border-radius:18px;border:1px solid var(--line)}
 .tx.err{color:#ff9d93}
 .who{font-size:13px;color:var(--mute);margin-bottom:2px}
+.cite{display:inline-flex;align-items:center;gap:4px;margin-inline-start:4px;padding:1px 9px;border-radius:999px;background:var(--p3);border:1px solid var(--line2);font-size:12px;color:#b9c8c4;text-decoration:none;vertical-align:2px;white-space:nowrap;max-width:150px;overflow:hidden;text-overflow:ellipsis}
+.cite:hover{border-color:rgba(60,207,185,.5);color:var(--ink)}
 .srcs{display:flex;gap:8px;overflow-x:auto;margin-top:14px;padding-bottom:4px;scroll-snap-type:x mandatory}
 .srcs a{flex:none;scroll-snap-align:start;max-width:230px;display:flex;align-items:center;gap:8px;padding:8px 12px;border-radius:12px;background:var(--p2);border:1px solid var(--line);font-size:13px;text-decoration:none;color:#c9d6d3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .srcs a:hover{border-color:rgba(60,207,185,.4)}
@@ -414,7 +416,7 @@ const TAIL="\n\n(جاوب باللهجة العراقية بس)";
 /* ضع هنا مفتاح Pollinations المجاني (pk_...) من enter.pollinations.ai حتى يشتغل البحث بالنت لكل الزوار */
 const SITE_KEY="";
 const today=()=>new Date().toLocaleDateString("ar-IQ",{weekday:"long",year:"numeric",month:"long",day:"numeric"});
-const NEWSY=/(منو |من هو|من هي|شتعرف عن|شنو تعرف عن|احجيلي عن|احچيلي عن|حجيلي عن|اخبار|أخبار|خبر|آخر|اخر|احدث|أحدث|جديد|هسه|هاي الأيام|اليوم|البارحة|امس|أمس|سعر|اسعار|أسعار|الدولار|الذهب|نتيجة|مباراة|مباريات|طقس|الجو|انتخابات|الحكومة|رئيس|وزير|تحديث|اصدار|إصدار|\b20\d\d\b|news|latest|price)/i;
+const NEWSY=/(منين|مصدر|اصل |أصل |انتشر|ترند|منو |من هو|من هي|شتعرف عن|شنو تعرف عن|احجيلي عن|احچيلي عن|حجيلي عن|اخبار|أخبار|خبر|آخر|اخر|احدث|أحدث|جديد|هسه|هاي الأيام|اليوم|البارحة|امس|أمس|سعر|اسعار|أسعار|الدولار|الذهب|نتيجة|مباراة|مباريات|طقس|الجو|انتخابات|الحكومة|رئيس|وزير|تحديث|اصدار|إصدار|\b20\d\d\b|news|latest|price)/i;
 const MODELS=[
  {id:"fast",name:"نهرين سريع",desc:"جواب فوري للسوالف الخفيفة",pm:"openai-fast",tier:"quick",ic:'<path d="M13 2L4 14h7l-1 8 9-12h-7z"/>',extra:"جاوب باختصار ووضوح."},
  {id:"smart",name:"نهرين ذكي",desc:"الأفضل للدراسة والكتابة والشرح",pm:"openai",tier:"default",ic:'<path d="M12 3l2.5 5.5L20 9l-4 4 1 6-5-3-5 3 1-6-4-4 5.5-.5z"/>',extra:"جاوب بتفصيل مرتب وبخطوات واضحة."},
@@ -474,11 +476,17 @@ function md(t){
     if(L.every(l=>/^\s*\d+[.)]\s+/.test(l)))return"<ol>"+L.map(l=>"<li>"+l.replace(/^\s*\d+[.)]\s+/,"")+"</li>").join("")+"</ol>";
     return`<p>${x.replace(/\n/g,"<br>")}</p>`}).join("")).join("");
 }
+function cite(html,src){
+ if(!src?.length)return html;
+ return html.replace(/((?:\[\d{1,2}\])+)/g,g=>{const ns=[...g.matchAll(/\d+/g)].map(x=>+x[0]).filter(n=>src[n-1]);if(!ns.length)return g;
+  const s=src[ns[0]-1];let host="";try{host=new URL(s.u).hostname.replace(/^www\./,"")}catch{}
+  return `<a class="cite" href="${esc(s.u)}" target="_blank" rel="noopener">${esc(host||s.t)}${ns.length>1?` +${ns.length-1}`:""}</a>`});
+}
 function aiShell(){const d=document.createElement("div");d.className="msg a2";d.innerHTML=MARK+'<div><div class="who"></div><div class="tx"></div></div>';log.appendChild(d);return d}
 function paintAI(d,m,last){
  const tx=d.querySelector(".tx");d.querySelector(".who").textContent=m.model||"";
  if(m.img){tx.innerHTML=`<img src="${esc(m.img)}" alt="${esc(m.content)}"><div class="acts"><a href="${esc(m.img)}" target="_blank" rel="noopener" title="افتح الصورة">${ic("open")}</a></div>`;return}
- tx.innerHTML=md(m.content)+(m.src?.length?`<div class="srcs">${m.src.map((x,i)=>`<a href="${esc(x.u)}" target="_blank" rel="noopener"><i>${i+1}</i>${esc(x.t)}</a>`).join("")}</div>`:"")+`<div class="acts"><button data-a="c" title="نسخ">${ic("copy")}</button>${last?`<button data-a="r" title="جاوب مرة لخ">${ic("redo")}</button>`:""}</div>`;
+ tx.innerHTML=cite(md(m.content),m.src)+(m.src?.length?`<div class="srcs">${m.src.map((x,i)=>`<a href="${esc(x.u)}" target="_blank" rel="noopener"><i>${i+1}</i>${esc(x.t)}</a>`).join("")}</div>`:"")+`<div class="acts"><button data-a="c" title="نسخ">${ic("copy")}</button>${last?`<button data-a="r" title="جاوب مرة لخ">${ic("redo")}</button>`:""}</div>`;
  tx.querySelector("[data-a=c]").onclick=async e=>{const b=e.currentTarget;try{await navigator.clipboard.writeText(m.content);b.innerHTML=ic("ok");setTimeout(()=>b.innerHTML=ic("copy"),1500)}catch{}};
  const r=tx.querySelector("[data-a=r]");if(r)r.onclick=regen;
 }
@@ -582,10 +590,12 @@ async function searchAnswer(h,sys,signal,onStage){
  throw new Error("ما لگيت أخبار عن هالموضوع، والخادم المجاني ما رد. جرب تكتب السؤال بكلمات أوضح.");
 }
 let serverOff=false;
+let searchQ="",serverInfo=null;
+fetch("/.netlify/functions/chat").then(r=>r.ok?r.json():null).then(j=>{serverInfo=j}).catch(()=>{});
 async function serverChat(h,sys,web,signal,onText){
  if(serverOff)return null;
  try{
-  const r=await fetch("/.netlify/functions/chat",{method:"POST",signal,headers:{"Content-Type":"application/json"},body:JSON.stringify({system:sys,messages:h,web,stream:!!onText})});
+  const r=await fetch("/.netlify/functions/chat",{method:"POST",signal,headers:{"Content-Type":"application/json"},body:JSON.stringify({system:sys,messages:h,web,stream:!!onText,query:searchQ})});
   if(r.status===404||r.status===503){serverOff=true;return null}
   if(!r.ok)return null;
   if((r.headers.get("content-type")||"").includes("text/plain")&&r.body){
@@ -613,7 +623,8 @@ async function answer(ms,onText,signal,web,onStage){
  }
  if(!serverOff){
   let sys2=sys,g={src:[]};
-  if(web){onStage("دا يدور بالنت…");try{g=await gather(lastQ||ms.at(-1).content,signal)}catch(e){if(e.name==="AbortError")throw e}
+  searchQ=lastQ||ms.at(-1).content;
+  if(web){onStage("دا يدور بالنت…");if(!serverInfo?.tavily)try{g=await gather(searchQ,signal)}catch(e){if(e.name==="AbortError")throw e}
    sys2+=`\n\nابحث بالنت وجيب أحدث المعلومات، واذكر تاريخ الخبر. قاعدة صارمة: لا تكتب أي اسم أو تاريخ أو رقم أو منصب إلا إذا لگيته بنتائج البحث أو بالمعلومات اللي جوه. إذا ما لگيت معلومة أكيدة گول بصراحة "ما لگيت معلومات أكيدة عن هالشي". معلوماتك القديمة ممكن تكون غلط، فلا تعتمد عليها بالأسماء والأحداث.`+(g.ctx?`\nهاي معلومات حديثة جبتها هسه من النت:\n${g.ctx}`:"")}
   const r=await serverChat(h,sys2,web,signal,onText);
   if(r){const seen=new Set(),src=[...r.src,...g.src].filter(x=>!seen.has(x.u)&&seen.add(x.u)).slice(0,7);return {text:r.text,src}}
@@ -640,7 +651,7 @@ async function run(c){
   const web=webMode||NEWSY.test(lu?.content||"")||!!(lu?.att&&lu.att.kind!=="text");
   if(web)d.querySelector(".who").textContent=model.name+" · بحث بالنت";
   stageCb=st=>{if(!tx.querySelector(".cur"))tx.innerHTML=`<span class="think"><i></i>${st}</span>`};
-  const r=await answer(c.msgs,t=>{tx.innerHTML=md(t);tx.lastElementChild?.classList.add("cur");down()},ctrl.signal,web,st=>{tx.innerHTML=`<span class="think"><i></i>${st}</span>`});
+  const r=await answer(c.msgs,t=>{tx.innerHTML=md(t.replace(/\s?(?:\[\d{1,2}\])+/g,""));tx.lastElementChild?.classList.add("cur");down()},ctrl.signal,web,st=>{tx.innerHTML=`<span class="think"><i></i>${st}</span>`});
   c.msgs.push({role:"assistant",content:r.text,model:web?model.name+" · بحث بالنت":model.name,src:r.src});c.ts=Date.now();save();
  }catch(e){
   if(e.name!=="AbortError"&&e.code!=="aborted"){const lu=c.msgs.at(-1);if(lu?.role==="user"){c.msgs.pop();if(!c.msgs.length)convs=convs.filter(x=>x!==c);save();renderSide();if(!q.value){q.value=lu.content;fit()}const ad=attData.get(lu);if(ad&&!pending)setPending(ad);else if(lu.att?.kind==="text"&&!pending)setPending({kind:"text",name:lu.att.name,text:lu.ftext})}tx.classList.add("err");tx.textContent=e.code==="rate_limited"?"هواية طلبات ورا بعض، استريح دقيقة وارجع.":e.code==="not_granted"?"لازم توافق حتى أگدر أجاوبك بالمعاينة.":(e.message||"صار خلل، جرب مرة لخ.");ctrl=null;setBusy(false);return}
