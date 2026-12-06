@@ -7,7 +7,7 @@ async function pickGemini(key) {
   if (geminiModels) return geminiModels;
   const want = process.env.GEMINI_MODEL ? [process.env.GEMINI_MODEL] : [];
   try {
-    const r = await fetch("https://generativelanguage.googleapis.com/v1beta/models?pageSize=200", { headers: { "x-goog-api-key": key } });
+    const r = await fetch("https://generativelanguage.googleapis.com/v1beta/models?pageSize=200", { signal: AbortSignal.timeout(4000), headers: { "x-goog-api-key": key } });
     const j = await r.json();
     const ok = (j.models || [])
       .filter((m) => (m.supportedGenerationMethods || []).includes("generateContent"))
@@ -15,7 +15,7 @@ async function pickGemini(key) {
       .filter((n) => /^gemini-[\d.]+-flash/.test(n) && !/(image|tts|audio|live|thinking|exp|embedding)/.test(n));
     const ver = (n) => parseFloat((n.match(/gemini-([\d.]+)/) || [])[1] || 0);
     ok.sort((a, b) => (/lite/.test(a) - /lite/.test(b)) || (/preview/.test(a) - /preview/.test(b)) || ver(b) - ver(a));
-    geminiModels = [...new Set([...want, ...ok.slice(0, 4), "gemini-2.5-flash", "gemini-2.5-flash-lite"])];
+    geminiModels = [...new Set([...want, "gemini-2.5-flash", ...ok.slice(0, 3), "gemini-2.5-flash-lite"])];
   } catch {
     geminiModels = [...want, "gemini-2.5-flash", "gemini-2.5-flash-lite"];
   }
@@ -51,7 +51,7 @@ function gBody(model, system, messages, web) {
 }
 async function gFetch(key, model, system, messages, web, stream) {
   const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:${stream ? "streamGenerateContent?alt=sse" : "generateContent"}`;
-  const go = () => fetch(url, { method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": key }, body: JSON.stringify(gBody(model, system, messages, web)) });
+  const go = () => fetch(url, { signal: AbortSignal.timeout(stream ? 9000 : 8000), method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": key }, body: JSON.stringify(gBody(model, system, messages, web)) });
   let r = await go();
   if (r.status === 400 && !noThink.has(model)) { noThink.add(model); r = await go(); }
   if (!r.ok) throw new Error(`gemini ${model} ${r.status}: ${(await r.text()).slice(0, 160)}`);
@@ -131,8 +131,15 @@ export default async (req) => {
     // افتح الرابط ويا ?test=1 حتى تجرب رسالة حقيقية وتشوف شنو يرد
     if (new URL(req.url).searchParams.get("test")) {
       const msg = [{ role: "user", content: "گول هلا بجملة وحدة بالعراقي" }];
-      try { info.gemini_models = G ? await pickGemini(G) : []; } catch {}
-      if (G) { try { const r = await gemini(G, "جاوب بالعراقي", msg, false); info.gemini_test = r.engine + " ✓ " + r.text; } catch (e) { info.gemini_error = e.message; } }
+      info.v = 4;
+      if (G) {
+        const models = (await pickGemini(G)).slice(0, 5);
+        info.gemini = await Promise.all(models.map(async (m) => {
+          const t0 = Date.now();
+          try { const r = await geminiOne(G, m, "جاوب بالعراقي", msg, false); return `${m} ✓ ${Date.now() - t0}ms ${r.text.slice(0, 40)}`; }
+          catch (e) { return `${m} ✗ ${Date.now() - t0}ms ${String(e.message).slice(0, 120)}`; }
+        }));
+      }
       if (Q) { try { const r = await groq(Q, "جاوب بالعراقي", msg, false); info.groq_test = "✓ " + r.text; } catch (e) { info.groq_error = e.message; } }
     }
     return json(info);
