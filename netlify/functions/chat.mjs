@@ -73,7 +73,7 @@ function gBody(model, system, messages, web) {
 }
 async function gFetch(key, model, system, messages, web, stream) {
   const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:${stream ? "streamGenerateContent?alt=sse" : "generateContent"}`;
-  const go = () => tfetch(url, { method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": key }, body: JSON.stringify(gBody(model, system, messages, web)) }, web ? 9000 : 6000);
+  const go = () => tfetch(url, { method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": key }, body: JSON.stringify(gBody(model, system, messages, web)) }, web ? 7000 : 4000);
   let r = await go();
   if (r.status === 400 && !noThink.has(model)) { noThink.add(model); r = await go(); }
   if (!r.ok) { if (r.status === 404) badModel.add(model); if (r.status === 429) restUntil.set(model, Date.now() + 120000); throw new Error(`gemini ${model} ${r.status}: ${(await r.text()).slice(0, 160)}`); }
@@ -114,8 +114,11 @@ const asStream = (o, engine) => new Response(o.text + "\n\u0000" + JSON.stringif
 // بث الجواب كلمة كلمة: نص عادي، وبالآخر سطر خاص بيه المصادر
 async function geminiStream(key, system, messages, web) {
   const errs = [];
+  let tried = 0;
   for (const model of await pickGemini(key)) {
+    if (tried >= 2) break;
     if (badModel.has(model) || (restUntil.get(model) || 0) > Date.now()) continue;
+    tried++;
     let r;
     try { r = await gFetch(key, model, system, messages, web, true); } catch (e) { errs.push(e.message); continue; }
     if (geminiModels && geminiModels[0] !== model) geminiModels = [model, ...geminiModels.filter((m) => m !== model)];
@@ -211,6 +214,54 @@ async function groq(key, system, messages, web) {
   throw new Error("groq " + errs.join(" | "));
 }
 
+// قراءة الصور والملفات: Gemini يشوف المرفق ويوصفه ويطلع عبارة بحث، وGroq احتياط للصور
+async function describe(p, G, Q) {
+  const f = p.file || {};
+  const mime = String(f.mime || ""), data = String(f.data || "");
+  if (!data || !/^(image\/(jpeg|png|webp|gif)|application\/pdf)$/.test(mime)) return json({ error: "bad_file" }, 400);
+  if (data.length > 5_000_000) return json({ error: "too_big" }, 413);
+  const question = String(p.question || "").slice(0, 500);
+  const prompt = `حلل هذا المرفق بدقة، لأن وصفك راح يُستعمل حتى ندور بالنت ونجاوب المستخدم.
+اكتب بالعربي:
+1) وصف مفصل لكل شي بيه: الأشياء، الأماكن، المعالم، الماركات، الموديلات، الألوان، وأي كتابة أو أرقام انقلها حرفياً مثل ما مكتوبة.
+2) إذا مستند أو PDF: لخص محتواه بالتفصيل وانقل العناوين والأسماء والتواريخ والأرقام المهمة.
+3) لا تحاول تعرف هوية شخص حقيقي من ملامح وجهه. إذا اسمه مكتوب بالصورة انقله بس.
+بالسطر الأخير اكتب بالضبط: QUERY: وبعدها أحسن عبارة بحث قصيرة (3 إلى 8 كلمات) حتى ندور عنها بالنت، مرتبطة بسؤال المستخدم.
+سؤال المستخدم: «${question || "شنو هذا؟"}»`;
+  const errs = [];
+  if (G) {
+    let tried = 0;
+    for (const model of await pickGemini(G)) {
+      if (tried >= 3) break;
+      if (badModel.has(model) || (restUntil.get(model) || 0) > Date.now()) continue;
+      tried++;
+      try {
+        const r = await tfetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
+          method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": G },
+          body: JSON.stringify({ contents: [{ role: "user", parts: [{ inlineData: { mimeType: mime, data } }, { text: prompt }] }], generationConfig: { temperature: 0.2, maxOutputTokens: 1500 } }),
+        }, 9000);
+        if (!r.ok) { if (r.status === 404) badModel.add(model); if (r.status === 429) restUntil.set(model, Date.now() + 120000); errs.push(model + " " + r.status); continue; }
+        const j = await r.json();
+        const text = (j.candidates?.[0]?.content?.parts || []).filter((x) => !x.thought).map((x) => x.text || "").join("").trim();
+        if (text) return json({ text, engine: "gemini:" + model });
+        errs.push(model + " empty");
+      } catch (e) { errs.push(model + " " + e.message); }
+    }
+  }
+  if (Q && mime.startsWith("image/")) {
+    const vm = process.env.GROQ_VISION_MODEL || "meta-llama/llama-4-scout-17b-16e-instruct";
+    try {
+      const r = await tfetch("https://api.groq.com/openai/v1/chat/completions", {
+        method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + Q },
+        body: JSON.stringify({ model: vm, temperature: 0.2, max_tokens: 1500, messages: [{ role: "user", content: [{ type: "text", text: prompt }, { type: "image_url", image_url: { url: `data:${mime};base64,${data}` } }] }] }),
+      }, 9000);
+      if (r.ok) { const j = await r.json(); const text = j.choices?.[0]?.message?.content?.trim(); if (text) return json({ text, engine: "groq:" + vm }); }
+      errs.push("groq " + r.status);
+    } catch (e) { errs.push("groq " + e.message); }
+  }
+  return json({ error: "describe_failed", detail: errs }, 502);
+}
+
 export default async (req) => {
   const G = process.env.GEMINI_API_KEY, Q = process.env.GROQ_API_KEY;
   if (req.method === "GET") {
@@ -218,15 +269,20 @@ export default async (req) => {
     // افتح الرابط ويا ?test=1 حتى تجرب رسالة حقيقية وتشوف شنو يرد
     if (new URL(req.url).searchParams.get("test")) {
       const msg = [{ role: "user", content: "گول هلا بجملة وحدة بالعراقي" }];
-      info.v = 8;
-      if (G) { const t0 = Date.now(); try { const r = await gemini(G, "جاوب بالعراقي", msg, false); info.gemini_test = `${r.engine} ✓ ${Date.now() - t0}ms ${r.text.slice(0, 40)}`; } catch (e) { info.gemini_error = String(e.message).slice(0, 400); } }
-      if (Q) { const t0 = Date.now(); try { const r = await groq(Q, "جاوب بالعراقي", msg, false); info.groq_test = `${r.engine} ✓ ${Date.now() - t0}ms ${r.text.slice(0, 40)}`; } catch (e) { info.groq_error = String(e.message).slice(0, 400); } try { info.groq_models = await pickGroq(Q); } catch {} }
+      info.v = 10;
+      const cap = (pr, ms) => Promise.race([pr, new Promise((_, no) => setTimeout(() => no(new Error("أبطأ من " + ms + "ms")), ms))]);
+      const t = async (name, fn) => { const t0 = Date.now(); try { const r = await cap(fn(), 7000); info[name] = `${r.engine} ✓ ${Date.now() - t0}ms ${r.text.slice(0, 40)}`; } catch (e) { info[name] = `✗ ${Date.now() - t0}ms ${String(e.message).slice(0, 200)}`; } };
+      await Promise.all([
+        G ? t("gemini_test", () => gemini(G, "جاوب بالعراقي", msg, false)) : null,
+        Q ? t("groq_test", () => groq(Q, "جاوب بالعراقي", msg, false)) : null,
+      ]);
     }
     return json(info);
   }
   if (!G && !Q) return json({ error: "no_keys" }, 503);
   let p;
   try { p = await req.json(); } catch { return json({ error: "bad_request" }, 400); }
+  if (p.mode === "describe") return describe(p, G, Q);
   const system = String(p.system || "").slice(0, 12000);
   const messages = (Array.isArray(p.messages) ? p.messages : []).slice(-12)
     .filter((m) => m && (m.role === "user" || m.role === "assistant"))
@@ -235,11 +291,18 @@ export default async (req) => {
   const web = !!p.web;
   if (p.stream) {
     if (web && Q) { try { return asStream(await groqWeb(Q, system, messages), "groq:compound"); } catch {} }
-    if (G) {
-      try { return await geminiStream(G, system, messages, web); } catch {}
-      if (web) { try { return await geminiStream(G, system, messages, false); } catch {} }
+    // سباق: Gemini (عراقيّه أحسن) ياخذ سبق ثانيتين ونص، وإذا تأخر يدخل Groq، والأسرع يجاوب
+    const wait = (ms) => new Promise((ok) => setTimeout(() => ok(null), ms));
+    const gem = G ? geminiStream(G, system, messages, web).catch(() => null) : Promise.resolve(null);
+    let first = await Promise.race([gem, wait(G ? 2500 : 0)]);
+    if (first) return first;
+    if (Q) {
+      const grq = groqStream(Q, system, messages).catch(() => null);
+      first = await Promise.race([gem.then((r) => r || grq), grq.then((r) => r || gem)]);
+      if (first) return first;
+    } else {
+      first = await gem; if (first) return first;
     }
-    if (Q) { try { return await groqStream(Q, system, messages); } catch {} }
   }
   const tries = [];
   if (G) { tries.push(() => gemini(G, system, messages, web)); if (web) tries.push(() => gemini(G, system, messages, false)); }
