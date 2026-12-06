@@ -557,12 +557,20 @@ async function searchAnswer(h,sys,signal,onStage){
  throw new Error("ما لگيت أخبار عن هالموضوع، والخادم المجاني ما رد. جرب تكتب السؤال بكلمات أوضح.");
 }
 let serverOff=false;
-async function serverChat(h,sys,web,signal){
+async function serverChat(h,sys,web,signal,onText){
  if(serverOff)return null;
  try{
-  const r=await fetch("/.netlify/functions/chat",{method:"POST",signal,headers:{"Content-Type":"application/json"},body:JSON.stringify({system:sys,messages:h,web})});
+  const r=await fetch("/.netlify/functions/chat",{method:"POST",signal,headers:{"Content-Type":"application/json"},body:JSON.stringify({system:sys,messages:h,web,stream:!!onText})});
   if(r.status===404||r.status===503){serverOff=true;return null}
   if(!r.ok)return null;
+  if((r.headers.get("content-type")||"").includes("text/plain")&&r.body){
+   const rd=r.body.getReader(),dec=new TextDecoder();let all="";
+   for(;;){const {done,value}=await rd.read();if(done)break;all+=dec.decode(value,{stream:true});const cut=all.indexOf("\u0000");onText?.((cut<0?all:all.slice(0,cut)).trim())}
+   const cut=all.indexOf("\u0000");let src=[];
+   if(cut>=0){try{src=JSON.parse(all.slice(cut+1))}catch{}all=all.slice(0,cut)}
+   all=all.trim();if(!all)return null;
+   return {text:all,src:src.filter(x=>String(x.u).startsWith("https://"))};
+  }
   const j=await r.json();if(!j.text)return null;
   return {text:j.text,src:(j.sources||[]).filter(x=>String(x.u).startsWith("https://"))};
  }catch(e){if(e.name==="AbortError")throw e;if(location.protocol==="file:")serverOff=true;return null}
@@ -578,7 +586,7 @@ async function answer(ms,onText,signal,web,onStage){
   let sys2=sys,g={src:[]};
   if(web){onStage("دا يدور بالنت…");try{g=await gather(h.at(-1).content.replace(TAIL,""),signal)}catch(e){if(e.name==="AbortError")throw e}
    sys2+=`\n\nابحث بالنت وجيب أحدث المعلومات، واذكر تاريخ الخبر.`+(g.ctx?`\nهاي عناوين أخبار حديثة جبتها هسه، استفاد منها:\n${g.ctx}`:"")}
-  const r=await serverChat(h,sys2,web,signal);
+  const r=await serverChat(h,sys2,web,signal,onText);
   if(r){const seen=new Set(),src=[...r.src,...g.src].filter(x=>!seen.has(x.u)&&seen.add(x.u)).slice(0,7);return {text:r.text,src}}
  }
  if(web)return searchAnswer(h,sys,signal,onStage);
