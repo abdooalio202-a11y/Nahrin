@@ -15,7 +15,7 @@ async function pickGemini(key) {
       .filter((n) => /^gemini-[\d.]+-flash/.test(n) && !/(image|tts|audio|live|thinking|exp|embedding)/.test(n));
     const ver = (n) => parseFloat((n.match(/gemini-([\d.]+)/) || [])[1] || 0);
     ok.sort((a, b) => (/lite/.test(a) - /lite/.test(b)) || (/preview/.test(a) - /preview/.test(b)) || ver(b) - ver(a));
-    geminiModels = [...new Set([...want, "gemini-2.5-flash", ...ok.slice(0, 3), "gemini-2.5-flash-lite"])];
+    geminiModels = [...new Set([...want, ...ok.slice(0, 3), "gemini-2.5-flash"])];
   } catch {
     geminiModels = [...want, "gemini-2.5-flash", "gemini-2.5-flash-lite"];
   }
@@ -39,6 +39,7 @@ async function gemini(key, system, messages, web) {
 }
 // تقليل وقت "التفكير" حتى يجاوب أسرع
 const noThink = new Set(); // موديلات رفضت إعداد التفكير
+const badModel = new Set(); // موديلات Google شالتها
 function gBody(model, system, messages, web) {
   const body = {
     systemInstruction: { parts: [{ text: system }] },
@@ -54,7 +55,7 @@ async function gFetch(key, model, system, messages, web, stream) {
   const go = () => fetch(url, { signal: AbortSignal.timeout(stream ? 9000 : 8000), method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": key }, body: JSON.stringify(gBody(model, system, messages, web)) });
   let r = await go();
   if (r.status === 400 && !noThink.has(model)) { noThink.add(model); r = await go(); }
-  if (!r.ok) throw new Error(`gemini ${model} ${r.status}: ${(await r.text()).slice(0, 160)}`);
+  if (!r.ok) { if (r.status === 404) badModel.add(model); throw new Error(`gemini ${model} ${r.status}: ${(await r.text()).slice(0, 160)}`); }
   return r;
 }
 const srcOf = (c) => (c?.groundingMetadata?.groundingChunks || [])
@@ -75,6 +76,7 @@ async function geminiOne(key, GEMINI_MODEL, system, messages, web) {
 async function geminiStream(key, system, messages, web) {
   const errs = [];
   for (const model of await pickGemini(key)) {
+    if (badModel.has(model)) continue;
     let r;
     try { r = await gFetch(key, model, system, messages, web, true); } catch (e) { errs.push(e.message); continue; }
     if (geminiModels && geminiModels[0] !== model) geminiModels = [model, ...geminiModels.filter((m) => m !== model)];
@@ -111,6 +113,39 @@ async function geminiStream(key, system, messages, web) {
   throw new Error(errs.join(" | "));
 }
 
+// Groq: أسرع شي، يبث الجواب بنفس طريقة Gemini
+async function groqStream(key, system, messages) {
+  const r = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+    method: "POST", signal: AbortSignal.timeout(9000),
+    headers: { "Content-Type": "application/json", Authorization: "Bearer " + key },
+    body: JSON.stringify({ model: GROQ_MODEL, temperature: 0.8, max_tokens: 2048, stream: true, messages: [{ role: "system", content: system }, ...messages] }),
+  });
+  if (!r.ok) throw new Error("groq " + r.status + ": " + (await r.text()).slice(0, 160));
+  const enc = new TextEncoder(), dec = new TextDecoder(), reader = r.body.getReader();
+  const out = new ReadableStream({
+    async start(ctrl) {
+      let buf = "", any = false;
+      try {
+        for (;;) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          buf += dec.decode(value, { stream: true });
+          let i;
+          while ((i = buf.indexOf("\n")) >= 0) {
+            const line = buf.slice(0, i).trim(); buf = buf.slice(i + 1);
+            if (!line.startsWith("data:") || line.includes("[DONE]")) continue;
+            try { const t = JSON.parse(line.slice(5)).choices?.[0]?.delta?.content; if (t) { any = true; ctrl.enqueue(enc.encode(t)); } } catch {}
+          }
+        }
+      } catch {}
+      if (!any) ctrl.enqueue(enc.encode("ما وصلني جواب، عيدها."));
+      ctrl.enqueue(enc.encode("\n\u0000[]"));
+      ctrl.close();
+    },
+  });
+  return new Response(out, { headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-cache", "X-Engine": "groq:" + GROQ_MODEL } });
+}
+
 async function groq(key, system, messages, web) {
   const r = await fetch("https://api.groq.com/openai/v1/chat/completions", {
     method: "POST",
@@ -131,7 +166,7 @@ export default async (req) => {
     // افتح الرابط ويا ?test=1 حتى تجرب رسالة حقيقية وتشوف شنو يرد
     if (new URL(req.url).searchParams.get("test")) {
       const msg = [{ role: "user", content: "گول هلا بجملة وحدة بالعراقي" }];
-      info.v = 4;
+      info.v = 5;
       if (G) {
         const models = (await pickGemini(G)).slice(0, 5);
         info.gemini = await Promise.all(models.map(async (m) => {
@@ -140,7 +175,7 @@ export default async (req) => {
           catch (e) { return `${m} ✗ ${Date.now() - t0}ms ${String(e.message).slice(0, 120)}`; }
         }));
       }
-      if (Q) { try { const r = await groq(Q, "جاوب بالعراقي", msg, false); info.groq_test = "✓ " + r.text; } catch (e) { info.groq_error = e.message; } }
+      if (Q) { const t0 = Date.now(); try { const r = await groq(Q, "جاوب بالعراقي", msg, false); info.groq_test = `✓ ${Date.now() - t0}ms ${r.text.slice(0, 40)}`; } catch (e) { info.groq_error = e.message; } }
     }
     return json(info);
   }
@@ -153,9 +188,13 @@ export default async (req) => {
     .map((m) => ({ role: m.role, content: String(m.content).slice(0, 8000) }));
   if (!messages.length) return json({ error: "bad_request" }, 400);
   const web = !!p.web;
-  if (p.stream && G) {
-    try { return await geminiStream(G, system, messages, web); } catch {}
-    if (web) { try { return await geminiStream(G, system, messages, false); } catch {} }
+  if (p.stream) {
+    if (Q && !web) { try { return await groqStream(Q, system, messages); } catch {} }
+    if (G) {
+      try { return await geminiStream(G, system, messages, web); } catch {}
+      if (web) { try { return await geminiStream(G, system, messages, false); } catch {} }
+    }
+    if (Q) { try { return await groqStream(Q, system, messages); } catch {} }
   }
   const tries = [];
   if (G) { tries.push(() => gemini(G, system, messages, web)); if (web) tries.push(() => gemini(G, system, messages, false)); }
