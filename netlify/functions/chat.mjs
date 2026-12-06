@@ -93,6 +93,24 @@ async function geminiOne(key, GEMINI_MODEL, system, messages, web) {
   return { text, sources, engine: "gemini:" + GEMINI_MODEL };
 }
 
+// بحث حقيقي بالنت عن طريق groq/compound (مجاني): يرجع الجواب ويا روابط المصادر
+async function groqWeb(key, system, messages) {
+  const r = await tfetch("https://api.groq.com/openai/v1/chat/completions", {
+    method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + key },
+    body: JSON.stringify({ model: GROQ_WEB_MODEL, temperature: 0.3, max_tokens: 2048, messages: [{ role: "system", content: system }, ...messages] }),
+  }, 20000);
+  if (!r.ok) throw new Error("compound " + r.status + ": " + (await r.text()).slice(0, 160));
+  const j = await r.json(), msg = j.choices?.[0]?.message || {};
+  const text = (msg.content || "").trim();
+  if (!text) throw new Error("compound empty");
+  const sources = [];
+  for (const t of msg.executed_tools || []) for (const x of t?.search_results?.results || []) {
+    if (String(x.url).startsWith("https://")) sources.push({ t: x.title || new URL(x.url).hostname, u: x.url });
+  }
+  return { text, sources: sources.slice(0, 6) };
+}
+const asStream = (o, engine) => new Response(o.text + "\n\u0000" + JSON.stringify(o.sources || []), { headers: { "Content-Type": "text/plain; charset=utf-8", "X-Engine": engine } });
+
 // بث الجواب كلمة كلمة: نص عادي، وبالآخر سطر خاص بيه المصادر
 async function geminiStream(key, system, messages, web) {
   const errs = [];
@@ -200,7 +218,7 @@ export default async (req) => {
     // افتح الرابط ويا ?test=1 حتى تجرب رسالة حقيقية وتشوف شنو يرد
     if (new URL(req.url).searchParams.get("test")) {
       const msg = [{ role: "user", content: "گول هلا بجملة وحدة بالعراقي" }];
-      info.v = 7;
+      info.v = 8;
       if (G) { const t0 = Date.now(); try { const r = await gemini(G, "جاوب بالعراقي", msg, false); info.gemini_test = `${r.engine} ✓ ${Date.now() - t0}ms ${r.text.slice(0, 40)}`; } catch (e) { info.gemini_error = String(e.message).slice(0, 400); } }
       if (Q) { const t0 = Date.now(); try { const r = await groq(Q, "جاوب بالعراقي", msg, false); info.groq_test = `${r.engine} ✓ ${Date.now() - t0}ms ${r.text.slice(0, 40)}`; } catch (e) { info.groq_error = String(e.message).slice(0, 400); } try { info.groq_models = await pickGroq(Q); } catch {} }
     }
@@ -216,6 +234,7 @@ export default async (req) => {
   if (!messages.length) return json({ error: "bad_request" }, 400);
   const web = !!p.web;
   if (p.stream) {
+    if (web && Q) { try { return asStream(await groqWeb(Q, system, messages), "groq:compound"); } catch {} }
     if (G) {
       try { return await geminiStream(G, system, messages, web); } catch {}
       if (web) { try { return await geminiStream(G, system, messages, false); } catch {} }
